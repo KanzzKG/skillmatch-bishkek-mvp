@@ -1,0 +1,1253 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SkillMatch — стажировки Бишкека</title>
+<meta name="claude:search" content="SkillMatch — прототип сервиса подбора IT-стажировок и junior-позиций в Бишкеке для студентов. Пользователь выбирает направление и навыки из справочника IT-компетенций, получает список из 19 позиций Бишкека (16 реальных вакансий из открытых источников и 3 учебных кейса) с процентом совпадения, условиями и оплатой, видит недостающие навыки, прирост рейтинга за каждый навык и персональный план обучения по неделям с отметками выполнения. Интерфейс на русском языке, светлый с изумрудным акцентом. Похоже на карьерный сервис или job-matching платформу с анализом дефицита навыков.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@600;700;800&family=Golos+Text:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Палитра: нейтральный светлый фон, белые карточки, изумрудный акцент, янтарный — дефицит навыков. Макет: липкая шапка с 3 шагами, под ней одна колонка на телефоне и две на ноутбуке. */
+:root{--bg:#F4F6F4;--surface:#FFFFFF;--surface-2:#FAFBFA;--ink:#0E1F17;--muted:#5C6B63;--line:#E1E7E2;--accent:#146C43;--accent-deep:#0F5132;--accent-soft:#E6F1EB;--gap:#D97706;--gap-soft:#FCF0DD;--gap-ink:#8A4D06;--emerald:#0F5132;--emerald-hi:#146C43;--shadow:0 1px 2px rgba(14,31,23,.05),0 10px 28px rgba(14,31,23,.06);--display:"Manrope",system-ui,sans-serif;--body:"Golos Text",system-ui,-apple-system,sans-serif;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0B1210;--surface:#111C17;--surface-2:#16231D;--ink:#E7F0EA;--muted:#93A79C;--line:#1E2E27;--accent:#4CB383;--accent-deep:#76CBA2;--accent-soft:#16302360;--gap:#EDA54D;--gap-soft:#36280F;--gap-ink:#F0BA7A;--emerald:#146C43;--emerald-hi:#1A8553;--shadow:0 1px 2px rgba(0,0,0,.3),0 10px 28px rgba(0,0,0,.35);color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0B1210;--surface:#111C17;--surface-2:#16231D;--ink:#E7F0EA;--muted:#93A79C;--line:#1E2E27;--accent:#4CB383;--accent-deep:#76CBA2;--accent-soft:#16302360;--gap:#EDA54D;--gap-soft:#36280F;--gap-ink:#F0BA7A;--emerald:#146C43;--emerald-hi:#1A8553;--shadow:0 1px 2px rgba(0,0,0,.3),0 10px 28px rgba(0,0,0,.35);color-scheme:dark}
+*,*::before,*::after{box-sizing:border-box}
+html,body{min-height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.55;-webkit-font-smoothing:antialiased}
+h1,h2,h3,h4{font-family:var(--display);text-wrap:balance;margin:0;line-height:1.2}
+button{font:inherit;color:inherit;cursor:pointer}
+input,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:6px}
+.wrap{width:100%;max-width:1120px;margin:0 auto;padding:0 20px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.top-row{display:flex;align-items:center;gap:14px;padding:14px 0;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px;font-family:var(--display);font-weight:800;font-size:20px;letter-spacing:-.02em}
+.mark{width:28px;height:28px;border-radius:9px;background:var(--accent-deep);display:grid;place-items:center;flex:none}
+.mark span{display:block;width:10px;height:10px;border-radius:3px;background:#fff;box-shadow:6px 6px 0 -2px rgba(255,255,255,.55)}
+.badge{font-size:12px;font-weight:600;padding:4px 9px;border-radius:999px;background:var(--accent-soft);color:var(--accent-deep);border:1px solid color-mix(in srgb,var(--accent) 22%,transparent);white-space:nowrap}
+.steps{display:flex;gap:6px;margin-left:auto;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+.steps::-webkit-scrollbar{display:none}
+.step{display:flex;align-items:center;gap:8px;padding:7px 14px 7px 8px;border-radius:999px;border:1px solid var(--line);background:var(--surface);font-size:14px;font-weight:500;color:var(--muted);white-space:nowrap;transition:background .18s,color .18s,border-color .18s}
+.step b{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;background:var(--surface-2);border:1px solid var(--line);font-size:12px;font-weight:700;color:var(--muted);flex:none}
+.step[aria-current="true"]{background:var(--emerald);border-color:var(--emerald);color:#FFFFFF;font-weight:700}
+.step[aria-current="true"] b{background:rgba(255,255,255,.2);border-color:transparent;color:#fff}
+.step[disabled]{opacity:.45;cursor:not-allowed}
+.lang{display:flex;gap:2px;flex:none;margin-left:10px;border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:3px}
+.lang button{border:0;background:transparent;border-radius:999px;padding:6px 12px;font-family:var(--display);font-size:13px;font-weight:700;letter-spacing:.04em;color:var(--muted);transition:background .16s,color .16s}
+.lang button:hover{color:var(--ink)}
+.lang button[aria-pressed="true"]{background:var(--emerald);color:#FFFFFF}
+@media (max-width:720px){.steps{margin-left:0;width:100%;order:3}.step{flex:1;justify-content:center}.lang{margin-left:auto;order:2}}
+</style>
+<header class="top">
+  <div class="wrap top-row">
+    <div class="brand"><span class="mark"><span></span></span>SkillMatch</div>
+    <span class="badge" data-i18n="badge">Бишкек · MVP</span>
+    <nav class="steps" data-i18n-aria="aria_steps" aria-label="Шаги">
+      <button class="step" data-go="1" aria-current="true"><b>1</b><span data-i18n="step1">Профиль</span></button>
+      <button class="step" data-go="2"><b>2</b><span data-i18n="step2">Разбор стажировок</span></button>
+      <button class="step" data-go="3"><b>3</b><span data-i18n="step3">План обучения</span></button>
+    </nav>
+    <div class="lang" role="group" data-i18n-aria="lang_aria" aria-label="Язык интерфейса">
+      <button type="button" data-lang="ru" aria-pressed="true">RU</button>
+      <button type="button" data-lang="en" aria-pressed="false">EN</button>
+    </div>
+  </div>
+</header>
+
+<style>
+main{padding:34px 0 60px}
+.screen{display:none;animation:rise .28s ease both}
+.screen.is-on{display:block}
+@keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.lede{max-width:62ch;margin:0 0 26px}
+.lede h1{font-size:clamp(26px,4vw,36px);letter-spacing:-.02em;margin-bottom:8px}
+.lede p{margin:0;color:var(--muted)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow)}
+.pad{padding:22px}
+.block{margin-bottom:18px}
+.block h3{font-size:15px;letter-spacing:.01em;margin-bottom:4px}
+.hint{font-size:13.5px;color:var(--muted);margin:0 0 12px}
+.btn{border:1px solid transparent;border-radius:11px;padding:12px 20px;font-weight:600;font-family:var(--display);transition:transform .12s,background .18s,box-shadow .18s}
+.btn:active{transform:translateY(1px)}
+.btn-main{background:var(--emerald);color:#FFFFFF;font-weight:700;box-shadow:0 6px 16px -6px rgba(15,81,50,.55)}
+.btn-main:hover{background:var(--emerald-hi)}
+.btn-ghost{background:var(--surface);border-color:var(--line);color:var(--ink)}
+.btn-ghost:hover{border-color:color-mix(in srgb,var(--accent) 45%,var(--line))}
+.btn-row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+</style>
+<main>
+<div class="wrap">
+
+<style>
+.tracks{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+.track{text-align:left;background:var(--surface-2);border:1px solid var(--line);border-radius:13px;padding:13px 15px;transition:border-color .18s,background .18s}
+.track:hover{border-color:color-mix(in srgb,var(--accent) 40%,var(--line))}
+.track[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft);box-shadow:inset 0 0 0 1px var(--accent)}
+.track strong{display:block;font-family:var(--display);font-size:15px;font-weight:700}
+.track span{font-size:12.5px;color:var(--muted)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:1px solid var(--line);background:var(--surface-2);border-radius:999px;padding:7px 14px;font-size:14px;font-weight:500;color:var(--ink);transition:background .16s,border-color .16s,color .16s}
+.chip:hover{border-color:color-mix(in srgb,var(--accent) 40%,var(--line))}
+.chip[aria-pressed="true"]{background:var(--emerald);border-color:var(--emerald);color:#FFFFFF;font-weight:700}
+.chip.auto{border-style:dashed;border-color:color-mix(in srgb,var(--accent) 50%,var(--line));color:var(--accent-deep);background:var(--accent-soft)}
+.chip-group{display:inline-flex;align-items:stretch;border:1px solid var(--line);border-radius:999px;background:var(--surface-2);overflow:hidden;transition:border-color .16s,background .16s}
+.chip-group .chip{border:0;border-radius:0;background:transparent;padding-right:7px}
+.chip-group.on{border-color:var(--emerald);background:var(--emerald)}
+.chip-group.on .chip{color:#FFFFFF;font-weight:700}
+.chip-x{border:0;background:transparent;padding:0 12px 0 2px;font-size:18px;line-height:1;color:var(--muted);transition:color .16s}
+.chip-x:hover{color:var(--gap)}
+.chip-group.on .chip-x{color:rgba(255,255,255,.7)}
+.chip-group.on .chip-x:hover{color:#fff}
+.block-h{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.linkbtn{background:none;border:0;padding:0;font-size:13px;font-weight:600;color:var(--accent-deep);text-decoration:underline;text-underline-offset:3px}
+.linkbtn:hover{color:var(--gap)}
+.addwrap{position:relative;max-width:440px;margin-top:12px}
+.add{display:flex;gap:8px}
+.add input{flex:1;min-width:0;background:var(--surface-2);border:1px solid var(--line);border-radius:11px;padding:11px 14px}
+.add input::placeholder{color:var(--muted)}
+.sugg{position:absolute;z-index:30;top:100%;left:0;right:0;margin:6px 0 0;padding:6px;list-style:none;background:var(--surface);border:1px solid var(--line);border-radius:13px;box-shadow:var(--shadow);max-height:272px;overflow-y:auto}
+.sugg li{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 11px;border-radius:9px;cursor:pointer;font-size:14.5px}
+.sugg li.hi,.sugg li:hover{background:var(--accent-soft)}
+.sugg li b{font-weight:600}
+.sugg li em{font-style:normal;font-size:11.5px;color:var(--muted);white-space:nowrap}
+.sugg li mark{background:color-mix(in srgb,var(--gap) 35%,transparent);color:inherit;border-radius:3px}
+.skill-err{margin:9px 0 0;font-size:13px;color:var(--gap-ink);background:var(--gap-soft);border:1px solid color-mix(in srgb,var(--gap) 32%,transparent);padding:9px 12px;border-radius:10px}
+textarea{width:100%;min-height:104px;resize:vertical;background:var(--surface-2);border:1px solid var(--line);border-radius:13px;padding:13px 15px;line-height:1.5}
+textarea::placeholder{color:var(--muted)}
+.found{font-size:13px;color:var(--accent-deep);margin:10px 0 0;min-height:20px}
+.profile-grid{display:grid;grid-template-columns:1fr;gap:16px}
+.sum{display:flex;gap:18px;flex-wrap:wrap;padding:16px 22px;border-top:1px solid var(--line);background:var(--surface-2);border-radius:0 0 16px 16px}
+.sum div{min-width:96px}
+.sum span{display:block;font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.sum strong{font-family:var(--display);font-size:22px;font-variant-numeric:tabular-nums}
+</style>
+<section class="screen is-on" id="s1" aria-labelledby="s1h">
+  <div class="lede">
+    <h1 id="s1h" data-i18n="s1h">Твой профиль</h1>
+    <p data-i18n="s1lede">Отметь, что уже умеешь — сервис посчитает, на что ты проходишь в Бишкеке.</p>
+  </div>
+
+  <div class="card">
+    <div class="pad">
+      <div class="block">
+        <h3 data-i18n="h_track">Целевое направление</h3>
+        <p class="hint" data-i18n="hint_track">Одно направление. Даёт бонус к совпадению.</p>
+        <div class="tracks" id="tracks"></div>
+      </div>
+
+      <div class="block">
+        <div class="block-h">
+          <h3 data-i18n="h_skills">Текущие навыки</h3>
+          <button class="linkbtn" type="button" data-clear="1" data-i18n="clear">Очистить выбор</button>
+        </div>
+        <p class="hint" data-i18n="hint_skills">Клик по тегу включает навык. Свой — только из справочника.</p>
+        <div class="chips" id="chips"></div>
+        <div class="addwrap">
+          <div class="add">
+            <input id="newSkill" type="text" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="sugg" aria-autocomplete="list" data-i18n-ph="ph_skill" placeholder="Начни вводить: эксель, питон, постгрес…" data-i18n-aria="aria_skill" aria-label="Добавить навык из справочника">
+            <button class="btn btn-ghost" id="addSkill" type="button" data-i18n="add">Добавить</button>
+          </div>
+          <ul class="sugg" id="sugg" role="listbox" data-i18n-aria="aria_sugg" aria-label="Подсказки навыков" hidden></ul>
+          <p class="skill-err" id="skillErr" data-i18n="skillErr" hidden>Навык не распознан. Выберите из списка IT и аналитических компетенций</p>
+        </div>
+      </div>
+
+      <div class="block">
+        <h3><span data-i18n="h_exp">Опыт и пет-проекты</span> <span data-i18n="exp_opt" style="font-weight:500;color:var(--muted);font-size:13px">— необязательно</span></h3>
+        <p class="hint" data-i18n="hint_exp">Сервис вытащит навыки из текста.</p>
+        <textarea id="exp" data-i18n-ph="ph_exp" placeholder="Верстал лендинг, собрал SPA на React, рисовал макеты в Figma"></textarea>
+        <p class="found" id="found"></p>
+      </div>
+
+      <div class="btn-row">
+        <button class="btn btn-main" id="go2" type="button" data-i18n="cta">Найти стажировки и разобрать навыки</button>
+        <button class="btn btn-ghost" id="demo" type="button" data-i18n="demo">Загрузить демо-профиль студента</button>
+      </div>
+    </div>
+    <div class="sum">
+      <div><span data-i18n="sum_track">Направление</span><strong id="sumTrack">—</strong></div>
+      <div><span data-i18n="sum_count">Навыков</span><strong id="sumCount">0</strong></div>
+      <div><span data-i18n="sum_vac">Позиций в базе</span><strong id="sumVac">19</strong></div>
+    </div>
+  </div>
+</section>
+
+<style>
+.match-layout{display:grid;grid-template-columns:1fr;gap:18px;align-items:start}
+@media (min-width:960px){.match-layout{grid-template-columns:minmax(0,1fr) minmax(0,1.25fr)}.match-list{position:sticky;top:88px}}
+.match-list{display:flex;flex-direction:column;gap:10px}
+.vac{display:grid;grid-template-columns:1fr auto;gap:4px 14px;align-items:center;text-align:left;width:100%;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px 16px;box-shadow:var(--shadow);transition:border-color .18s,transform .12s}
+.vac:hover{border-color:color-mix(in srgb,var(--accent) 45%,var(--line))}
+.vac[aria-pressed="true"]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent),var(--shadow)}
+.vac .role{font-family:var(--display);font-weight:700;font-size:15.5px}
+.vac .co{font-size:13px;color:var(--muted);grid-column:1}
+.vac .pc{font-family:var(--display);font-weight:800;font-size:22px;font-variant-numeric:tabular-nums;grid-row:1/3;grid-column:2;text-align:right}
+.vac .bar{grid-column:1/3;margin-top:8px}
+.bar{height:6px;border-radius:99px;background:color-mix(in srgb,var(--ink) 9%,transparent);overflow:hidden}
+.bar i{display:block;height:100%;border-radius:99px;background:var(--accent);transition:width .5s cubic-bezier(.4,0,.2,1)}
+.lvl{font-size:11.5px;font-weight:600;padding:2px 8px;border-radius:999px;background:var(--surface-2);border:1px solid var(--line);color:var(--muted);margin-left:8px;white-space:nowrap}
+.detail h2{font-size:clamp(20px,3vw,25px);letter-spacing:-.015em}
+.detail .co2{color:var(--muted);font-size:14px;margin:6px 0 0}
+.score-big{display:flex;align-items:baseline;gap:10px;margin:18px 0 6px}
+.score-big strong{font-family:var(--display);font-size:46px;font-weight:800;letter-spacing:-.03em;line-height:1;font-variant-numeric:tabular-nums}
+.score-big em{font-style:normal;font-size:13.5px;color:var(--muted)}
+.after{display:inline-flex;align-items:center;gap:7px;margin-top:14px;font-size:13.5px;font-weight:600;color:var(--accent-deep);background:var(--accent-soft);border:1px solid color-mix(in srgb,var(--accent) 25%,transparent);padding:7px 13px;border-radius:999px}
+.groups{display:grid;grid-template-columns:1fr;gap:12px;margin-top:16px}
+@media (min-width:620px){.groups{grid-template-columns:1fr 1fr}}
+.grp{border:1px solid var(--line);border-radius:13px;padding:14px 15px;background:var(--surface-2);align-self:start}
+.grp h4{font-size:13px;text-transform:uppercase;letter-spacing:.06em;margin-bottom:10px;display:flex;align-items:center;gap:7px}
+.dot{width:8px;height:8px;border-radius:50%;flex:none}
+.tag{display:inline-block;font-size:13px;font-weight:500;padding:5px 11px;border-radius:8px;margin:0 6px 6px 0}
+.tag.have{background:var(--accent-soft);color:var(--accent-deep);border:1px solid color-mix(in srgb,var(--accent) 28%,transparent)}
+.tag.miss{background:var(--gap-soft);color:var(--gap-ink);border:1px solid color-mix(in srgb,var(--gap) 35%,transparent)}
+.tag .req{opacity:.7;font-size:11px;margin-left:4px}
+.empty-note{font-size:13px;color:var(--muted);margin:0}
+.filters{display:flex;gap:4px;background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:4px;box-shadow:var(--shadow)}
+.filters button{flex:1;border:0;background:transparent;border-radius:999px;padding:8px 10px;font-size:13.5px;font-weight:600;color:var(--muted);white-space:nowrap;transition:background .16s,color .16s}
+.filters button:hover{color:var(--ink)}
+.filters button[aria-pressed="true"]{background:var(--emerald);color:#FFFFFF;font-weight:700}
+.list-note{font-size:12.5px;color:var(--muted);margin:10px 2px 0}
+.model{margin:0 0 14px;border:1px solid var(--line);border-radius:13px;background:var(--surface);box-shadow:var(--shadow);overflow:hidden}
+.model summary{cursor:pointer;list-style:none;padding:13px 16px;font-family:var(--display);font-weight:700;font-size:14.5px;display:flex;align-items:center;gap:9px}
+.model summary::-webkit-details-marker{display:none}
+.model summary::after{content:"+";margin-left:auto;font-weight:700;color:var(--muted)}
+.model[open] summary::after{content:"–"}
+.model .mbody{padding:0 16px 15px;font-size:13.5px;color:var(--muted);display:grid;gap:10px}
+.model .mbody p{margin:0}
+.model ul{margin:0;padding:0;list-style:none;display:grid;gap:8px}
+.model li{display:flex;gap:9px;align-items:flex-start}
+.model li::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--accent);flex:none;margin-top:7px}
+.model b{color:var(--ink);font-weight:600}
+.vmark{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--accent-deep);background:var(--accent-soft);border:1px solid color-mix(in srgb,var(--accent) 28%,transparent);padding:3px 9px;border-radius:999px}
+.srcbtn{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600;text-decoration:none;color:var(--accent-deep);background:var(--surface);border:1px solid color-mix(in srgb,var(--accent) 30%,transparent);padding:5px 11px;border-radius:999px}
+.srcbtn:hover{border-color:var(--accent);background:var(--accent-soft)}
+.st-h{display:block;font-size:11.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:600;margin-bottom:7px}
+.stages ol{margin:0;padding:0;list-style:none;counter-reset:st;display:grid;gap:5px}
+.stages li{counter-increment:st;position:relative;padding-left:27px;font-size:14px}
+.stages li::before{content:counter(st);position:absolute;left:0;top:1px;width:19px;height:19px;border-radius:50%;background:var(--surface-2);border:1px solid var(--line);font-size:11px;font-weight:700;display:grid;place-items:center;color:var(--muted)}
+.task.done .stages li::before{background:var(--accent-soft);border-color:color-mix(in srgb,var(--accent) 30%,transparent);color:var(--accent-deep)}
+.res-row{display:flex;flex-wrap:wrap;gap:7px}
+.reslink{font-size:12.5px;font-weight:600;text-decoration:none;color:var(--accent-deep);background:var(--accent-soft);border:1px solid color-mix(in srgb,var(--accent) 25%,transparent);padding:5px 11px;border-radius:999px}
+.reslink:hover{border-color:var(--accent)}
+.plan-sum{display:inline-block;margin-top:12px;font-size:12.5px;font-weight:600;color:var(--gap-ink);background:var(--gap-soft);border:1px solid color-mix(in srgb,var(--gap) 30%,transparent);padding:5px 12px;border-radius:999px}
+.v2{margin-top:36px;border-top:1px solid var(--line);padding-top:24px}
+.v2 h3{font-size:12.5px;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);margin-bottom:14px}
+.v2-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}
+.v2-card{background:var(--surface);border:1px solid var(--line);border-radius:13px;padding:14px 16px}
+.v2-num{display:inline-block;font-size:11px;font-weight:700;color:var(--gap-ink);background:var(--gap-soft);border:1px solid color-mix(in srgb,var(--gap) 30%,transparent);border-radius:999px;padding:2px 8px;margin-bottom:9px}
+.v2-card h4{font-family:var(--display);font-size:14.5px;font-weight:700;margin:0 0 5px}
+.v2-card p{margin:0;font-size:13px;color:var(--muted);line-height:1.45}
+.grp-h{display:flex;align-items:center;gap:9px;font-family:var(--display);font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);margin:16px 2px 9px}
+.grp-h:first-child{margin-top:4px}
+.grp-h i{flex:1;height:1px;background:var(--line)}
+.vac .pay{grid-column:1/3;font-size:12.5px;color:var(--muted);margin-top:3px}
+.vac .pay b{font-weight:600;color:var(--ink)}
+.src{font-size:10.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;padding:3px 8px;border-radius:999px;white-space:nowrap}
+.src.live{background:var(--accent-soft);color:var(--accent-deep);border:1px solid color-mix(in srgb,var(--accent) 30%,transparent)}
+.src.demo{background:var(--surface-2);color:var(--muted);border:1px solid var(--line)}
+.vac .src{grid-column:1;justify-self:start;margin-top:6px}
+.terms{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;margin-top:14px;padding:11px 14px;border:1px solid var(--line);border-radius:12px;background:var(--surface-2)}
+.terms .t-h{font-size:11.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:600;width:100%}
+.terms .t-pay{font-family:var(--display);font-weight:800;font-size:17px;letter-spacing:-.01em}
+.terms .t-note{font-size:13px;color:var(--muted);flex:1;min-width:220px}
+.terms .t-src{width:100%;font-size:12px;color:var(--muted)}
+.terms .t-src a{color:var(--accent-deep);text-underline-offset:3px}
+.meta-row{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin:8px 0 0}
+.gain{margin-top:14px;border:1px solid var(--line);border-radius:12px;padding:13px 14px;background:var(--surface-2)}
+.gain h4{font-size:13px;text-transform:uppercase;letter-spacing:.06em;margin-bottom:11px;display:flex;align-items:center;gap:7px}
+.gain>p{font-size:13px;color:var(--muted);margin:0 0 12px}
+.gain ul{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.gain li{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"name plus" "bar plus";gap:5px 12px;align-items:center}
+.gname{grid-area:name;font-size:14.5px;font-weight:500}
+.gname em{font-style:normal;font-size:11px;color:var(--muted);margin-left:7px;text-transform:uppercase;letter-spacing:.04em}
+.gplus{grid-area:plus;align-self:center;justify-self:end;font-family:var(--display);font-weight:800;font-size:14.5px;font-variant-numeric:tabular-nums;color:var(--gap-ink);background:var(--gap-soft);border:1px solid color-mix(in srgb,var(--gap) 34%,transparent);padding:4px 12px;border-radius:999px;white-space:nowrap}
+.gbar{grid-area:bar;height:5px;border-radius:99px;background:color-mix(in srgb,var(--ink) 9%,transparent);overflow:hidden}
+.gbar i{display:block;height:100%;border-radius:99px;background:var(--gap);transition:width .5s cubic-bezier(.4,0,.2,1)}
+</style>
+<section class="screen" id="s2" aria-labelledby="s2h">
+  <div class="lede">
+    <h1 id="s2h" data-i18n="s2h">Разбор стажировок</h1>
+    <p data-i18n="s2lede">Стажировки и junior-позиции Бишкека, отсортированы по совпадению. Выбери карточку — увидишь разбор навыков.</p>
+  </div>
+  <details class="model" id="model"></details>
+  <div class="match-layout">
+    <div>
+      <div class="filters" role="group" data-i18n-aria="aria_filter" aria-label="Фильтр по уровню">
+        <button type="button" data-level="all" aria-pressed="true" data-i18n="f_all">Все</button>
+        <button type="button" data-level="Стажировка" aria-pressed="false" data-i18n="f_int">Только стажировки</button>
+        <button type="button" data-level="Junior" aria-pressed="false" data-i18n="f_jun">Junior</button>
+      </div>
+      <p class="list-note" id="listNote"></p>
+      <div class="match-list" id="list" style="margin-top:12px"></div>
+    </div>
+    <div class="card pad detail" id="detail"></div>
+  </div>
+</section>
+
+<style>
+.plan-layout{display:grid;grid-template-columns:1fr;gap:18px;align-items:start}
+@media (min-width:960px){.plan-layout{grid-template-columns:300px minmax(0,1fr)}.panel{position:sticky;top:88px}}
+.panel .pad{padding:20px}
+.panel .who{font-size:13px;color:var(--muted);margin:0 0 2px}
+.panel .role2{font-family:var(--display);font-weight:700;font-size:17px;margin-bottom:16px}
+.ring{display:flex;align-items:baseline;gap:8px;margin-bottom:6px}
+.ring strong{font-family:var(--display);font-size:40px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums;color:var(--accent-deep)}
+.ring span{font-size:13px;color:var(--muted)}
+.panel .done-line{display:flex;justify-content:space-between;font-size:13.5px;margin:18px 0 7px}
+.panel .done-line b{font-variant-numeric:tabular-nums}
+.week{margin-bottom:14px}
+.week-h{display:flex;align-items:center;gap:10px;margin:0 0 10px}
+.week-h span{font-family:var(--display);font-weight:700;font-size:13px;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
+.week-h i{flex:1;height:1px;background:var(--line)}
+.task{display:grid;grid-template-columns:1fr;gap:9px;background:var(--surface);border:1px solid var(--line);border-left:3px solid var(--gap);border-radius:14px;padding:14px 16px;box-shadow:var(--shadow);transition:border-color .2s,opacity .2s}
+.task.done{border-left-color:var(--accent);background:var(--surface-2)}
+.task.done .task-top h4{text-decoration:line-through;text-decoration-color:color-mix(in srgb,var(--muted) 60%,transparent)}
+.task-top{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.task-top h4{font-size:17px;letter-spacing:-.01em}
+.pill{font-size:11.5px;font-weight:600;padding:3px 9px;border-radius:999px;background:var(--gap-soft);color:var(--gap-ink);border:1px solid color-mix(in srgb,var(--gap) 30%,transparent)}
+.pill.nice{background:var(--surface-2);color:var(--muted);border-color:var(--line)}
+.task .t-do{margin:0;font-size:14.5px}
+.task .t-learn{margin:0;font-size:13px;color:var(--muted)}
+.task dl{display:grid;gap:9px;margin:0}
+.task dt{font-size:11.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:600}
+.task dd{margin:2px 0 0;font-size:14.5px}
+.task .act{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.mark-btn{border:1px solid var(--line);background:var(--surface-2);border-radius:10px;padding:9px 15px;font-size:14px;font-weight:600;transition:background .18s,color .18s,border-color .18s}
+.mark-btn:hover{border-color:var(--accent)}
+.mark-btn.on{background:var(--emerald);border-color:var(--emerald);color:#FFFFFF;font-weight:700}
+.gained{font-size:13px;color:var(--accent-deep);font-weight:600}
+.congrats{border-left-color:var(--accent)}
+.checklist{display:grid;gap:9px;margin:14px 0 0;padding:0;list-style:none}
+.checklist li{display:flex;gap:10px;font-size:14.5px;align-items:flex-start}
+.checklist li::before{content:"";width:17px;height:17px;border-radius:5px;border:1.5px solid var(--accent);flex:none;margin-top:3px}
+</style>
+<section class="screen" id="s3" aria-labelledby="s3h">
+  <div class="lede">
+    <h1 id="s3h" data-i18n="s3h">Твой план обучения</h1>
+    <p data-i18n="s3lede">Главное в SkillMatch: конкретный план закрытия пробелов за 4–8 недель, а не список вакансий. Отмечай шаги — процент растёт сразу.</p>
+  </div>
+  <div class="plan-layout">
+    <div class="card panel" id="panel"></div>
+    <div id="plan"></div>
+  </div>
+</section>
+
+<section class="v2" id="v2"></section>
+
+</div>
+</main>
+
+<style>
+footer{border-top:1px solid var(--line);padding:22px 0 34px;color:var(--muted);font-size:13px}
+footer .wrap{display:flex;gap:10px;justify-content:space-between;flex-wrap:wrap}
+</style>
+<footer><div class="wrap">
+  <span id="footNote">Вакансии собраны вручную из открытых источников · часть позиций — учебные кейсы · SkillMatch</span>
+  <span data-i18n="foot2">Прототип MVP · хакатон</span>
+</div></footer>
+
+<script>
+(function(){
+"use strict";
+
+var TRACKS=[
+ {id:"frontend",name:"Frontend-разработка",short:"Frontend",desc:"Вёрстка и интерфейсы"},
+ {id:"backend",name:"Backend-разработка",short:"Backend",desc:"Серверы, API, базы"},
+ {id:"analytics",name:"Data / Product аналитика",short:"Аналитика",desc:"Данные, отчёты, метрики"},
+ {id:"qa",name:"QA / Тестирование",short:"QA",desc:"Качество и автотесты"}
+];
+
+var DEFAULT_SKILLS=["HTML","CSS","JavaScript","React","TypeScript","Git","Python","SQL","FastAPI","Docker","Figma","Testing"];
+
+var CHECKED="14 декабря 2026";
+var VACANCIES=[
+ /* ===== Приоритетные вакансии ===== */
+ {id:101,pinned:true,real:true,company:"НУР Телеком",city:"Бишкек",role:"Стажёр / антифрод-аналитик",level:"Стажировка",format:"В офисе · без опыта",tracks:["analytics"],
+  required:["SQL","Excel"],nice:["Python","Jira","Grafana","n8n"],
+  pay:"от 30 000 сом",payNote:"Оплачиваемая, с переходом в штат фрод-аналитиком.",
+  src:"Открытое объявление",posted:"Проверено "+ "14.12.2026"},
+ {id:102,pinned:true,real:true,company:"Outtalent",city:"Бишкек",role:"Junior Full-Stack Software Engineer",level:"Junior",format:"Гибрид · без опыта",tracks:["backend","frontend"],
+  required:["Python","JavaScript","TypeScript","Vue","SQL","Git"],nice:["Django","FastAPI","Docker"],
+  pay:"800–1 000 USD",payNote:"Офис и хаб в Бишкеке.",
+  src:"Открытое объявление",posted:"Проверено 14.12.2026"},
+
+ /* ===== Реальные стажировки из открытых источников ===== */
+ {id:201,real:true,company:"Мобильный оператор О!",city:"Бишкек",role:"Intern Labs 8.0 — Java Backend Developer",level:"Стажировка",format:"Офис в Бишкеке · 6 месяцев",tracks:["backend"],
+  required:["Java","Git"],nice:["Spring","SQL","Linux"],
+  pay:"Бесплатное обучение · оффер лучшим",payNote:"Заявки до 20 декабря, старт 11 января. Отбор: тестовое и собеседование.",
+  src:"internlabs.o.kg",url:"https://internlabs.o.kg",posted:"Набор объявлен 7 декабря 2026"},
+ {id:202,srcUrl:"https://the-tech.media/articles/stazhirovki-v-kcell-o-i-it-kompaniyah-tsentralnoy-azii-5-vozmozhnostey-dlya-starta-karery",real:true,company:"ENTUM",city:"Бишкек",role:"Backend Intern",level:"Стажировка",format:"Длительность обсуждается",tracks:["backend"],
+  required:["Python","FastAPI","PostgreSQL"],nice:["Git","Docker","REST API"],
+  pay:"Не указана",payNote:"Реальные компоненты платформы, менторство основателей.",
+  src:"the-tech.media / entum.ai",posted:"Подборка от 11 декабря 2026"},
+ {id:203,srcUrl:"https://the-tech.media/articles/stazhirovki-v-kcell-o-i-it-kompaniyah-tsentralnoy-azii-5-vozmozhnostey-dlya-starta-karery",real:true,company:"ENTUM",city:"Бишкек",role:"AI Engineering Intern",level:"Стажировка",format:"Длительность обсуждается",tracks:["analytics"],
+  required:["Python","Machine Learning"],nice:["SQL","Git","Pandas"],
+  pay:"Не указана",payNote:"Языковые модели, обработка документов, оценка качества.",
+  src:"the-tech.media / entum.ai",posted:"Подборка от 11 декабря 2026"},
+ {id:204,srcUrl:"https://bishkek.headhunter.kg/vacancies/javascript_developer",real:true,company:"ЭПАМ Системз",city:"Бишкек",role:"Automated Testing in JavaScript Trainee",level:"Стажировка",format:"Без опыта · можно удалённо",tracks:["qa"],
+  required:["JavaScript","Testing"],nice:["Автотесты","Git","REST API"],
+  pay:"Не указана",payNote:"Трейни-программа по автоматизации тестов.",
+  src:"hh.kg",posted:"Активна на 14.12.2026"},
+ {id:205,srcUrl:"https://bishkek.headhunter.kg/vacancies/stazher-testirovschik",real:true,company:"ОсОО Вектор Лоджик",city:"Бишкек",role:"QA тестировщик (стажёр)",level:"Стажировка",format:"Без опыта · можно удалённо",tracks:["qa"],
+  required:["Testing","Тест-кейсы"],nice:["Баг-репорты","SQL","Postman"],
+  pay:"Не указана",payNote:"Интенсивное обучение, отклик без резюме.",
+  src:"hh.kg",posted:"Размещена 18 августа 2026"},
+ {id:206,srcUrl:"https://headhunter.kg/vacancies/analitik-dannyh",real:true,company:"Beeline Кыргызстан",city:"Бишкек",role:"Стажёр-аналитик",level:"Стажировка",format:"Без опыта",tracks:["analytics"],
+  required:["Excel","SQL"],nice:["Python","Power BI","Статистика"],
+  pay:"Не указана",payNote:"Аналитика без требований к опыту.",
+  src:"hh.kg",posted:"Активна на 14.12.2026"},
+ {id:215,srcUrl:"https://bishkek.headhunter.kg/stazhirovki/programmist",real:true,company:"ОсОО Инкод ТМ",city:"Бишкек",role:"Программист-стажёр 1С",level:"Стажировка",format:"В офисе · без опыта",tracks:["backend"],
+  required:["1С","SQL"],nice:["Git","Excel"],
+  pay:"Не указана",payNote:"Разработка и поддержка 1С.",
+  src:"hh.kg",posted:"Активна на 14.12.2026"},
+
+ /* ===== Реальные junior-позиции без опыта ===== */
+ {id:207,real:true,company:"MBank",city:"Бишкек",role:"Аналитик данных управления персоналом (junior)",level:"Junior",format:"В офисе",tracks:["analytics"],
+  required:["Excel","SQL"],nice:["Python","Визуализация данных","Статистика"],
+  pay:"Не указана",payNote:"Сводные таблицы, формулы, отчётность.",
+  src:"hirehi.ru",url:"https://hirehi.ru/analytics/analitik-dannykh-upravleniia-chelovecheskimi-resursami-84420",posted:"Опубликована 31 августа 2026"},
+ {id:208,srcUrl:"https://headhunter.kg/vacancies/junior-razrabotchik",real:true,company:"ОсОО ДжиАр Сервис",city:"Бишкек",role:"Backend Developer (C# / .NET)",level:"Junior",format:"В офисе · без опыта",tracks:["backend"],
+  required:["C#",".NET","SQL"],nice:["Git","REST API","Docker"],
+  pay:"600–1 400 $",payNote:"Опыт не требуется, выплаты раз в месяц.",
+  src:"hh.kg",posted:"Активна на 14.12.2026"},
+ {id:209,srcUrl:"https://headhunter.kg/vacancies/junior-razrabotchik",real:true,company:"ОсОО ДжиАр Сервис",city:"Бишкек",role:"Frontend / Web Developer (C# / PHP + JS)",level:"Junior",format:"В офисе · без опыта",tracks:["frontend"],
+  required:["JavaScript","HTML","CSS","PHP"],nice:["C#","Git","SQL"],
+  pay:"600–1 200 $",payNote:"Опыт не требуется, выплаты раз в месяц.",
+  src:"hh.kg",posted:"Активна на 14.12.2026"},
+ {id:210,srcUrl:"https://headhunter.kg/vacancies/junior-web-developer",real:true,company:"ООО Иксобит",city:"Бишкек",role:"Junior Node.js Developer",level:"Junior",format:"В офисе · без опыта",tracks:["backend"],
+  required:["Node.js","JavaScript","Git"],nice:["SQL","REST API","Docker"],
+  pay:"Не указана",payNote:"Опыт не требуется.",
+  src:"hh.kg",posted:"Активна на 14.12.2026"},
+ {id:212,srcUrl:"https://bishkek.headhunter.kg/vacancies/javascript_developer",real:true,company:"ОАО Бакай Банк",city:"Бишкек",role:"Junior C# разработчик (low-code / no-code)",level:"Junior",format:"В офисе · без опыта",tracks:["backend"],
+  required:["C#","SQL"],nice:["Git","BPMN","REST API"],
+  pay:"Не указана",payNote:"Опыт не требуется.",
+  src:"hh.kg",posted:"Активна на 14.12.2026"},
+ {id:213,srcUrl:"https://bishkek.headhunter.kg/vacancies/stazher-testirovschik",real:true,company:"ОАО Оптима Банк",city:"Бишкек",role:"Junior QA Engineer",level:"Junior",format:"В офисе",tracks:["qa"],
+  required:["Testing","SQL","Тест-кейсы"],nice:["Postman","Selenium","Jira"],
+  pay:"от 60 000 сом",payNote:"Выплаты два раза в месяц.",
+  src:"hh.kg",posted:"Активна на 14.12.2026"},
+ {id:216,srcUrl:"https://headhunter.kg/vacancies/junior-razrabotchik",real:true,company:"ОсОО МКК МБулак",city:"Бишкек",role:"Junior специалист по работе с SQL",level:"Junior",format:"В офисе",tracks:["analytics"],
+  required:["SQL","Excel"],nice:["Python","Power BI"],
+  pay:"от 40 000 сом",payNote:"Отчётность и запросы к базе.",
+  src:"hh.kg",posted:"Активна на 14.12.2026"},
+
+ /* ===== Учебные кейсы для портфолио ===== */
+ {id:9,company:"Учебный кейс / демо-позиция",city:"Бишкек",role:"Стажёр-верстальщик лендингов",level:"Стажировка",format:"Удалённо",tracks:["frontend"],
+  required:["HTML","CSS","Git"],nice:["JavaScript","Figma","Адаптивная вёрстка"],
+  pay:"Без оплаты / портфолио-трек",payNote:"Три лендинга в портфолио за месяц, разбор с ментором.",
+  src:"Учебный кейс",posted:"Демонстрационная позиция"},
+ {id:10,company:"Учебный кейс / демо-позиция",city:"Бишкек",role:"Junior Frontend-разработчик (Vue)",level:"Junior",format:"Гибрид",tracks:["frontend"],
+  required:["JavaScript","Vue","HTML","CSS","Git"],nice:["TypeScript","REST API","Vite"],
+  pay:"от 25 000 сом (демо)",payNote:"Поддержка и развитие клиентских сайтов.",
+  src:"Учебный кейс",posted:"Демонстрационная позиция"},
+ {id:13,company:"Учебный кейс / демо-позиция",city:"Бишкек",role:"Стажёр QA (ручное тестирование)",level:"Стажировка",format:"Удалённо",tracks:["qa"],
+  required:["Testing","Тест-кейсы","Баг-репорты"],nice:["Postman","SQL","Jira"],
+  pay:"Без оплаты / портфолио-трек",payNote:"Тест-документация на веб-сервис, разбор багов с наставником.",
+  src:"Учебный кейс",posted:"Демонстрационная позиция"}
+];
+
+
+
+var LEARN={
+ "HTML":{p:"Лендинг кофейни: шапка, меню, карта, адаптив до 360px",r:"HTML Academy, doka.guide",h:"8–10 ч"},
+ "CSS":{p:"Макет из Figma на Flexbox и Grid плюс тёмная тема",r:"doka.guide, Flexbox Froggy",h:"10–12 ч"},
+ "JavaScript":{p:"Трекер расходов в сомах с сохранением в браузере",r:"learn.javascript.ru",h:"20–25 ч"},
+ "React":{p:"SPA «Афиша Бишкека»: список, фильтры, роутинг",r:"ru.react.dev",h:"18–22 ч"},
+ "TypeScript":{p:"Перевести свой React-проект на типы",r:"Справочник TypeScript, doka.guide",h:"10–12 ч"},
+ "Git":{p:"Два проекта на GitHub: ветки, коммиты, README",r:"githowto.com",h:"5–7 ч"},
+ "Python":{p:"Парсер вакансий с выгрузкой в CSV",r:"«Поколение Python» на Stepik",h:"20–24 ч"},
+ "SQL":{p:"База из 3 таблиц и 10 запросов с JOIN и GROUP BY",r:"sql-ex.ru, курс SQL на Stepik",h:"12–15 ч"},
+ "FastAPI":{p:"REST API для трекера: CRUD, Pydantic, Swagger",r:"Учебник FastAPI",h:"10–12 ч"},
+ "Docker":{p:"Приложение и база в docker-compose одной командой",r:"Docker Getting Started",h:"8–10 ч"},
+ "Figma":{p:"Макет приложения на 3 экрана с auto-layout",r:"Figma Learn",h:"8–10 ч"},
+ "Testing":{p:"Чек-лист на форму регистрации и 5 заведённых багов",r:"«Основы тестирования ПО» на Stepik",h:"12–14 ч"},
+ "Node.js":{p:"Бэкенд на Express: 5 эндпоинтов и база",r:"Документация Node.js, Хекслет",h:"14–16 ч"},
+ "REST API":{p:"Подключить свой фронтенд к публичному API",r:"doka.guide, Postman Learning Center",h:"6–8 ч"},
+ "Linux":{p:"Виртуалка: права, cron-бэкап, деплой по ssh",r:"«Введение в Linux» на Stepik",h:"10–12 ч"},
+ "Excel":{p:"Отчёт по продажам: сводные, ВПР, 3 графика",r:"Microsoft Learn",h:"8–10 ч"},
+ "Pandas":{p:"Разбор датасета вакансий: очистка и группировки",r:"Документация pandas, Stepik",h:"12–14 ч"},
+ "Power BI":{p:"Дашборд из 4 визуалов с фильтрами",r:"Microsoft Learn",h:"8–10 ч"},
+ "Postman":{p:"Коллекция из 10 запросов с тестами",r:"Postman Learning Center",h:"5–7 ч"},
+ "Selenium":{p:"5 сценариев входа на Python и pytest",r:"Документация Selenium",h:"14–16 ч"},
+ "Jira":{p:"Проект, доска и 10 задач с критериями приёмки",r:"Atlassian University",h:"4–6 ч"},
+ "Redux":{p:"Состояние React-приложения в Redux Toolkit",r:"Учебник Redux Toolkit",h:"8–10 ч"},
+ "Vue":{p:"Каталог на Vue 3: фильтры, запрос к API, роутинг",r:"ru.vuejs.org",h:"16–20 ч"},
+ "Django":{p:"Сервис заявок: модели, админка, авторизация",r:"Туториал Django, Stepik",h:"18–22 ч"},
+ "Grafana":{p:"Дашборд из 4 панелей и алерт по порогу",r:"Документация Grafana",h:"6–8 ч"},
+ "n8n":{p:"Сценарий: вебхук, фильтр, запись в таблицу, уведомление",r:"Документация n8n и шаблоны",h:"5–7 ч"},
+ "Адаптивная вёрстка":{p:"Страница в 3 брейкпоинтах без горизонтального скролла",r:"doka.guide, HTML Academy",h:"6–8 ч"},
+ "Vite":{p:"Перенести проект на Vite и задеплоить статику",r:"Документация Vite",h:"4–6 ч"},
+ "Статистика":{p:"Среднее, медиана и разброс по своему датасету",r:"«Основы статистики» на Stepik",h:"12–14 ч"},
+ "Тест-кейсы":{p:"20 тест-кейсов на форму оплаты",r:"«Основы тестирования ПО» на Stepik",h:"6–8 ч"},
+ "Баг-репорты":{p:"10 багов по шаблону: шаги, результат, severity",r:"Руководства Atlassian",h:"4–6 ч"},
+ "pytest":{p:"Тесты своего модуля: фикстуры и параметризация",r:"Документация pytest",h:"8–10 ч"},
+ "CI/CD":{p:"GitHub Actions: линтер и тесты на каждый пуш",r:"Документация GitHub Actions",h:"6–8 ч"},
+ "Java":{p:"Консольный учёт заявок: классы, коллекции, файлы",r:"«Java. Базовый курс» на Stepik",h:"25–30 ч"},
+ "Spring":{p:"REST-сервис на Spring Boot с JPA",r:"Гайды spring.io",h:"20–25 ч"},
+ "PostgreSQL":{p:"Схема на 4 таблицы, индексы, план запроса",r:"Документация PostgreSQL, sql-ex.ru",h:"10–12 ч"},
+ "Machine Learning":{p:"Модель на открытом датасете и оценка качества",r:"«Введение в ML» на Stepik, scikit-learn",h:"20–25 ч"},
+ "Автотесты":{p:"5 сценариев регресса с запуском в CI",r:"Документация Playwright",h:"14–16 ч"},
+ "1С":{p:"Конфигурация: справочники, документы, печатная форма",r:"1С:Учебный центр, its.1c.ru",h:"20–25 ч"},
+ "Визуализация данных":{p:"Дашборд: динамика, структура, сравнение, метрика",r:"Microsoft Learn, Grafana",h:"8–10 ч"},
+ "C#":{p:"Консольное приложение с классами и коллекциями",r:"Microsoft Learn — трек C#",h:"22–26 ч"},
+ ".NET":{p:"Web API на ASP.NET Core с EF Core",r:"Microsoft Learn — ASP.NET Core",h:"18–22 ч"},
+ "PHP":{p:"Сайт с формой и админкой: маршруты и база",r:"Документация PHP, Хекслет",h:"18–22 ч"},
+ "Swift":{p:"Список на SwiftUI: навигация, хранение, запрос к API",r:"Develop in Swift Tutorials",h:"20–25 ч"},
+ "BPMN":{p:"Процесс обработки заявки: роли, шаги, развилки",r:"Camunda BPMN tutorial",h:"6–8 ч"}
+};
+
+
+var CATALOG=[
+ ["HTML","Вёрстка"],["CSS","Вёрстка"],["Sass","Вёрстка"],["Tailwind CSS","Вёрстка"],["Bootstrap","Вёрстка"],["Адаптивная вёрстка","Вёрстка"],
+ ["JavaScript","Frontend"],["TypeScript","Frontend"],["React","Frontend"],["Next.js","Frontend"],["Vue","Frontend"],["Angular","Frontend"],["Svelte","Frontend"],["Redux","Frontend"],["jQuery","Frontend"],["Webpack","Frontend"],["Vite","Frontend"],["Three.js","Frontend"],
+ ["Node.js","Backend"],["Express","Backend"],["Python","Backend"],["FastAPI","Backend"],["Django","Backend"],["Flask","Backend"],["Java","Backend"],["Spring","Backend"],["C#","Backend"],[".NET","Backend"],["PHP","Backend"],["Laravel","Backend"],["Go","Backend"],["Ruby on Rails","Backend"],["Kotlin","Backend"],["Swift","Backend"],["C++","Backend"],["GraphQL","Backend"],["REST API","Backend"],["WebSocket","Backend"],["Микросервисы","Backend"],
+ ["SQL","Базы данных"],["PostgreSQL","Базы данных"],["MySQL","Базы данных"],["MongoDB","Базы данных"],["Redis","Базы данных"],["SQLite","Базы данных"],["ClickHouse","Базы данных"],["Elasticsearch","Базы данных"],
+ ["Git","DevOps"],["GitHub Actions","DevOps"],["Docker","DevOps"],["Kubernetes","DevOps"],["Linux","DevOps"],["Bash","DevOps"],["Nginx","DevOps"],["CI/CD","DevOps"],["AWS","DevOps"],["Terraform","DevOps"],["n8n","DevOps"],
+ ["Testing","QA"],["QA","QA"],["Тест-кейсы","QA"],["Баг-репорты","QA"],["Postman","QA"],["Selenium","QA"],["Playwright","QA"],["Cypress","QA"],["pytest","QA"],["JMeter","QA"],["TestRail","QA"],["Автотесты","QA"],
+ ["Excel","Аналитика"],["Google Sheets","Аналитика"],["Power BI","Аналитика"],["Tableau","Аналитика"],["Metabase","Аналитика"],["Grafana","Аналитика"],["Pandas","Аналитика"],["NumPy","Аналитика"],["Matplotlib","Аналитика"],["Jupyter","Аналитика"],["Статистика","Аналитика"],["A/B-тесты","Аналитика"],["Google Analytics","Аналитика"],["DWH","Аналитика"],["R","Аналитика"],["Machine Learning","Аналитика"],["Визуализация данных","Аналитика"],
+ ["Figma","Дизайн"],["UX/UI","Дизайн"],["Прототипирование","Дизайн"],["UX-исследования","Дизайн"],["Дизайн-системы","Дизайн"],["Adobe Photoshop","Дизайн"],["Adobe Illustrator","Дизайн"],["Tilda","Дизайн"],
+ ["Jira","Менеджмент"],["Confluence","Менеджмент"],["Agile/Scrum","Менеджмент"],["Kanban","Менеджмент"],["BPMN","Менеджмент"],["Notion","Менеджмент"],["Trello","Менеджмент"],["Product Management","Менеджмент"],["Бизнес-анализ","Менеджмент"],["User Story","Менеджмент"],["Дорожная карта","Менеджмент"],["Customer Development","Менеджмент"],
+ ["1С","Прочее"],["Английский язык","Прочее"],["Техническое письмо","Прочее"],["Презентации","Прочее"]
+];
+var CAT_OF={},CAT_NAME={};for(var ci=0;ci<CATALOG.length;ci++){CAT_OF[CATALOG[ci][0].toLowerCase()]=CATALOG[ci][1];CAT_NAME[CATALOG[ci][0].toLowerCase()]=CATALOG[ci][0];}
+
+var ALIASES={
+ "реакт":"React","react":"React","реакт.js":"React","js":"JavaScript","джаваскрипт":"JavaScript","javascript":"JavaScript","джс":"JavaScript","es6":"JavaScript",
+ "html":"HTML","хтмл":"HTML","html5":"HTML","вёрстка":"HTML","верстка":"HTML","css":"CSS","css3":"CSS","флексбокс":"CSS","flexbox":"CSS","grid":"CSS","sass":"Sass","scss":"Sass","less":"Sass","tailwind":"Tailwind CSS","бутстрап":"Bootstrap","bootstrap":"Bootstrap","адаптив":"Адаптивная вёрстка","адаптивность":"Адаптивная вёрстка",
+ "ts":"TypeScript","typescript":"TypeScript","тайпскрипт":"TypeScript","next":"Next.js","nextjs":"Next.js","next.js":"Next.js","вью":"Vue","vue":"Vue","vuejs":"Vue","ангуляр":"Angular","angular":"Angular","svelte":"Svelte","redux":"Redux","редакс":"Redux","jquery":"jQuery","джейквери":"jQuery","webpack":"Webpack","вебпак":"Webpack","vite":"Vite","вайт":"Vite","three":"Three.js","threejs":"Three.js",
+ "node":"Node.js","nodejs":"Node.js","node.js":"Node.js","нода":"Node.js","express":"Express","экспресс":"Express",
+ "python":"Python","питон":"Python","пайтон":"Python","fastapi":"FastAPI","фастапи":"FastAPI","django":"Django","джанго":"Django","flask":"Flask","фласк":"Flask",
+ "java":"Java","джава":"Java","ява":"Java","spring":"Spring","спринг":"Spring","c#":"C#","си шарп":"C#","сишарп":"C#","шарп":"C#",".net":".NET","dotnet":".NET","php":"PHP","пхп":"PHP","laravel":"Laravel","ларавел":"Laravel","go":"Go","golang":"Go","голанг":"Go","rails":"Ruby on Rails","ruby":"Ruby on Rails","руби":"Ruby on Rails","kotlin":"Kotlin","котлин":"Kotlin","swift":"Swift","свифт":"Swift","c++":"C++","си++":"C++","плюсы":"C++","graphql":"GraphQL","графкуэль":"GraphQL",
+ "rest":"REST API","api":"REST API","апи":"REST API","fetch":"REST API","axios":"REST API","http":"REST API","websocket":"WebSocket","вебсокет":"WebSocket","микросервис":"Микросервисы","микросервисы":"Микросервисы",
+ "sql":"SQL","субд":"SQL","бд":"SQL","запросы":"SQL","postgresql":"PostgreSQL","postgres":"PostgreSQL","постгрес":"PostgreSQL","постгресql":"PostgreSQL","psql":"PostgreSQL","mysql":"MySQL","майскуэль":"MySQL","mongodb":"MongoDB","mongo":"MongoDB","монго":"MongoDB","redis":"Redis","редис":"Redis","sqlite":"SQLite","clickhouse":"ClickHouse","кликхаус":"ClickHouse","elasticsearch":"Elasticsearch","эластик":"Elasticsearch",
+ "git":"Git","гит":"Git","github":"Git","гитхаб":"Git","gitlab":"Git","actions":"GitHub Actions","docker":"Docker","докер":"Docker","k8s":"Kubernetes","kubernetes":"Kubernetes","кубер":"Kubernetes","linux":"Linux","линукс":"Linux","ubuntu":"Linux","bash":"Bash","баш":"Bash","терминал":"Bash","nginx":"Nginx","нжинкс":"Nginx","ci":"CI/CD","cd":"CI/CD","ci/cd":"CI/CD","сицд":"CI/CD","aws":"AWS","terraform":"Terraform","grafana":"Grafana",
+ "responsive":"Адаптивная вёрстка","adaptive":"Адаптивная вёрстка","microservices":"Микросервисы","microservice":"Микросервисы",
+ "testcase":"Тест-кейсы","testcases":"Тест-кейсы","checklist":"Тест-кейсы","bugreport":"Баг-репорты","bugs":"Баг-репорты",
+ "autotests":"Автотесты","autotest":"Автотесты","statistics":"Статистика","stats":"Статистика","visualisation":"Визуализация данных","visualization":"Визуализация данных",
+ "prototyping":"Прототипирование","prototype":"Прототипирование","prototypes":"Прототипирование","roadmapping":"Дорожная карта","roadmap":"Дорожная карта",
+ "1c":"1С","english":"Английский язык","presentations":"Презентации","presentation":"Презентации","writing":"Техническое письмо",
+ "mockup":"Figma","mockups":"Figma","layout":"HTML","landing":"HTML","spa":"React","filters":"JavaScript",
+ "designsystem":"Дизайн-системы","businessanalysis":"Бизнес-анализ","uxresearch":"UX-исследования","графана":"Grafana","n8n":"n8n","автоматизация":"n8n",
+ "testing":"Testing","тестирование":"Testing","тестирую":"Testing","тесты":"Testing","qa":"QA","куа":"QA","тест-кейс":"Тест-кейсы","тест-кейсы":"Тест-кейсы","тесткейсы":"Тест-кейсы","чек-лист":"Тест-кейсы","баг":"Баг-репорты","баги":"Баг-репорты","багрепорт":"Баг-репорты","postman":"Postman","постман":"Postman","selenium":"Selenium","селениум":"Selenium","playwright":"Playwright","плейрайт":"Playwright","cypress":"Cypress","pytest":"pytest","jmeter":"JMeter","testrail":"TestRail","автотест":"Автотесты","автотесты":"Автотесты",
+ "excel":"Excel","эксель":"Excel","ексель":"Excel","таблицы":"Excel","впр":"Excel","sheets":"Google Sheets","гуглтаблицы":"Google Sheets","powerbi":"Power BI","power":"Power BI","пауэрбиай":"Power BI","tableau":"Tableau","таблю":"Tableau","metabase":"Metabase","pandas":"Pandas","пандас":"Pandas","numpy":"NumPy","нампай":"NumPy","matplotlib":"Matplotlib","jupyter":"Jupyter","юпитер":"Jupyter","статистика":"Статистика","статистику":"Статистика","ab":"A/B-тесты","аб-тесты":"A/B-тесты","analytics":"Google Analytics","аналитика":"Google Analytics","dwh":"DWH","ml":"Machine Learning","машинное":"Machine Learning","визуализация":"Визуализация данных","дашборд":"Визуализация данных","дашборды":"Визуализация данных",
+ "figma":"Figma","фигма":"Figma","фигме":"Figma","макет":"Figma","макеты":"Figma","ux":"UX/UI","ui":"UX/UI","uxui":"UX/UI","юикс":"UX/UI","прототип":"Прототипирование","прототипы":"Прототипирование","исследования":"UX-исследования","дизайн-система":"Дизайн-системы","photoshop":"Adobe Photoshop","фотошоп":"Adobe Photoshop","illustrator":"Adobe Illustrator","иллюстратор":"Adobe Illustrator","tilda":"Tilda","тильда":"Tilda",
+ "jira":"Jira","джира":"Jira","confluence":"Confluence","конфлюенс":"Confluence","scrum":"Agile/Scrum","скрам":"Agile/Scrum","agile":"Agile/Scrum","эджайл":"Agile/Scrum","спринт":"Agile/Scrum","kanban":"Kanban","канбан":"Kanban","bpmn":"BPMN","нотация":"BPMN","notion":"Notion","ноушн":"Notion","trello":"Trello","трелло":"Trello","продакт":"Product Management","product":"Product Management","бизнес-анализ":"Бизнес-анализ","требования":"Бизнес-анализ","юзерстори":"User Story","роадмап":"Дорожная карта","custdev":"Customer Development","кастдев":"Customer Development",
+ "1с":"1С","1c":"1С","английский":"Английский язык","english":"Английский язык","документация":"Техническое письмо","презентация":"Презентации","презентации":"Презентации"
+};
+
+/* навыки, которые автоматически подтверждают базовый навык */
+var IMPLIES={
+ "PostgreSQL":["SQL"],"MySQL":["SQL"],"SQLite":["SQL"],"ClickHouse":["SQL"],
+ "Django":["Python"],"Flask":["Python"],"FastAPI":["Python"],"Pandas":["Python"],"NumPy":["Python"],"pytest":["Python","Testing"],
+ "Express":["Node.js"],"Next.js":["React"],"Redux":["React"],"React":["JavaScript"],"Vue":["JavaScript"],"Angular":["JavaScript"],"Svelte":["JavaScript"],"TypeScript":["JavaScript"],"jQuery":["JavaScript"],
+ "Sass":["CSS"],"Tailwind CSS":["CSS"],"Bootstrap":["CSS"],"Адаптивная вёрстка":["CSS","HTML"],
+ "Selenium":["Testing"],"Playwright":["Testing"],"Cypress":["Testing"],"Автотесты":["Testing"],"Тест-кейсы":["Testing"],"Баг-репорты":["Testing"],"QA":["Testing"],"TestRail":["Testing"],
+ "Bash":["Linux"],"Kubernetes":["Docker"],"GitHub Actions":["Git","CI/CD"],
+ "Google Sheets":["Excel"],"Metabase":["SQL"],"Визуализация данных":["Power BI"],"Grafana":["Визуализация данных"],
+ "GraphQL":["REST API"],"Spring":["Java"],".NET":["C#"],"Machine Learning":["Python"],"Автотесты":["Testing"]
+};
+
+/* ===================== Локализация =====================
+   Ключи логики (навыки, level, track.id, id вакансий) НЕ меняются.
+   Переводится только то, что видит пользователь. */
+var LANG="ru";
+var plural=function(n,a,b,c){var d=n%100,e=n%10;return n+" "+(d>4&&d<21?c:e===1?a:e>1&&e<5?b:c)};
+var num=function(n,a,b,c,en){return LANG==="en"?n+" "+en:plural(n,a,b,c)};
+var _=function(k,a,b){var v=STR[k];if(!v)return k;v=v[LANG==="en"?1:0];
+  if(a!==undefined)v=v.replace("{1}",a);if(b!==undefined)v=v.replace("{2}",b);return v};
+
+var STR={
+ badge:["Бишкек · MVP","Bishkek · MVP"],
+ aria_steps:["Шаги","Steps"],
+ step1:["Профиль","Profile"], step2:["Разбор стажировок","Internship Match"], step3:["План обучения","Learning Plan"],
+ lang_aria:["Язык интерфейса","Interface language"],
+ s1h:["Твой профиль","Your profile"],
+ s1lede:["Отметь, что уже умеешь — сервис посчитает, на что ты проходишь в Бишкеке.","Tick what you already know and the service works out what you qualify for in Bishkek."],
+ h_track:["Целевое направление","Target track"],
+ hint_track:["Одно направление. Даёт бонус к совпадению.","Pick one. It adds a bonus to your match."],
+ h_skills:["Текущие навыки","Your skills"],
+ clear:["Очистить выбор","Clear selection"],
+ hint_skills:["Клик по тегу включает навык. Свой — только из справочника.","Click a tag to toggle a skill. Custom ones come from the catalogue only."],
+ ph_skill:["Начни вводить: эксель, питон, постгрес…","Start typing: excel, python, postgres…"],
+ aria_skill:["Добавить навык из справочника","Add a skill from the catalogue"],
+ add:["Добавить","Add"],
+ skillErr:["Навык не распознан. Выберите из списка IT и аналитических компетенций","Skill not recognised. Pick one from the IT and analytics catalogue"],
+ h_exp:["Опыт и пет-проекты","Experience and side projects"],
+ exp_opt:["— необязательно","— optional"],
+ hint_exp:["Сервис вытащит навыки из текста.","The service picks skills out of the text."],
+ ph_exp:["Верстал лендинг, собрал SPA на React, рисовал макеты в Figma","Built a landing page, made a React SPA, designed mockups in Figma"],
+ cta:["Найти стажировки и разобрать навыки","Find internships and analyse skills"],
+ demo:["Загрузить демо-профиль студента","Load demo student profile"],
+ sum_track:["Направление","Track"], sum_count:["Навыков","Skills"], sum_vac:["Позиций в базе","Positions in base"],
+ s2h:["Разбор стажировок","Internship match"],
+ s2lede:["Стажировки и junior-позиции Бишкека, отсортированы по совпадению. Выбери карточку — увидишь разбор навыков.","Internships and junior roles in Bishkek, sorted by match. Pick a card to see the skill breakdown."],
+ aria_filter:["Фильтр по уровню","Filter by level"],
+ f_all:["Все","All"], f_int:["Только стажировки","Internships only"], f_jun:["Junior","Junior"],
+ s3h:["Твой план обучения","Your learning plan"],
+ s3lede:["Главное в SkillMatch: конкретный план закрытия пробелов за 4–8 недель, а не список вакансий. Отмечай шаги — процент растёт сразу.","The heart of SkillMatch: a concrete 4–8 week plan to close your gaps, not a list of vacancies. Tick steps and the match grows right away."],
+ foot2:["Прототип MVP · хакатон","MVP prototype · hackathon"],
+ foot_note:["Данные собраны вручную из открытых источников {1} · SkillMatch","Data collected by hand from open sources, {1} · SkillMatch"],
+ checked:["14 декабря 2026","14 December 2026"],
+ found:["Из описания опыта распознано: ","Recognised in your experience: "],
+ syn:["синоним «{1}»","synonym “{1}”"],
+ own_skill:["Свой навык","Custom skill"],
+ del_aria:["Удалить навык {1} из списка","Remove {1} from the list"],
+ del_title:["Удалить навык","Remove skill"],
+ auto_title:["Распознано в описании опыта","Recognised in your experience"],
+ aria_sugg:["Подсказки навыков","Skill suggestions"],
+ grp_pin:["Приоритетные вакансии","Priority vacancies"],
+ grp_rest:["Подобрано по профилю","Matched to your profile"],
+ note_all:["{1} позиций · {2} реальных, остальные — учебные кейсы","{1} positions · {2} real, the rest are demo cases"],
+ note_int:["{1} из {2} позиций · стажировки","{1} of {2} positions · internships"],
+ note_jun:["{1} из {2} позиций · Junior","{1} of {2} positions · Junior"],
+ badge_real:["Реальная вакансия","Real vacancy"],
+ badge_demo:["Учебный кейс","Demo case"],
+ match:["совпадение","match"],
+ after:["После обучения: {1}%","After the plan: {1}%"],
+ after_full:["Профиль закрывает все требования","Your profile meets every requirement"],
+ grp_have:["Есть","You have"], grp_miss:["Не хватает","Missing"],
+ empty_have:["Пока ни одного совпадения — начни с плана обучения.","No matches yet — start with the learning plan."],
+ empty_miss:["Пусто — ты закрываешь все требования.","Empty — you meet every requirement."],
+ gain_h:["Что даст каждый навык","What each skill adds"],
+ must:["обязательный","required"], nice:["желательный","nice to have"],
+ btn_plan:["Сформировать план обучения","Build the learning plan"],
+ btn_profile:["Изменить профиль","Edit profile"],
+ btn_back:["Вернуться к разбору","Back to matches"],
+ week:["Неделя {1}","Week {1}"],
+ mark:["Отметить выполненным","Mark as done"], marked:["Выполнено","Done"],
+ steps_line:["Шагов","Steps"], of:["из","of"],
+ panel_after:["После всех шагов — {1}%","After all steps — {1}%"],
+ all_closed:["Все требования закрыты.","All requirements met."],
+ congrats_h:["Поздравляем — совпадение 100%","Congratulations — a 100% match"],
+ congrats_pill:["Чек-лист","Checklist"],
+ congrats_p:["По навыкам ты проходишь. Осталось собеседование.","On skills you qualify. The interview is what is left."],
+ chk1:["2–3 проекта на GitHub с README и демо-ссылкой","2–3 GitHub projects with a README and a live link"],
+ chk2:["Рассказ о себе на 90 секунд","A 90-second pitch about yourself"],
+ chk3:["По каждому проекту: зачем такой стек","For each project: why this stack"],
+ chk4:["10 базовых задач по {1} и {2}","10 basic exercises in {1} and {2}"],
+ chk5:["3 вопроса команде {1}","3 questions for the {1} team"],
+ fb_p:["Небольшой проект с этим навыком на GitHub","A small GitHub project built around this skill"],
+ fb_r:["Официальная документация или курс","Official documentation or a course"],
+ demo_exp:["Второй курс. Верстал лендинг для студенческого клуба, собрал небольшое SPA на React с фильтрами, рисовал макеты в Figma. Хочу стажировку во фронтенде.","Second year. Built a landing page for a student club, made a small React SPA with filters, designed mockups in Figma. Looking for a frontend internship."],
+ title:["SkillMatch — стажировки Бишкека","SkillMatch — internships in Bishkek"],
+ plan_sum:["План: {1} нед. · ~{2} ч","Plan: {1} weeks · ~{2} h"],
+ stages_h:["Этапы","Stages"],
+ res_h:["Бесплатные ресурсы","Free resources"],
+ verified:["Проверено вручную · 14.12.2026","Verified manually · Dec 14, 2026"],
+ src_label:["Источник","Source"],
+ open_vac:["Открыть вакансию","Open vacancy"],
+ open_src:["Открыть {1}","Open {1}"],
+ no_link:["Прямой ссылки нет","No direct link"],
+ model_h:["Как работает модель подбора","How the scoring model works"],
+ model_lead:["Не обёртка над чат-ботом: подбор считается на месте, по данным, без внешних API.","Not a chatbot wrapper: matching is computed locally, from data, with no external API."],
+ model_1:["Справочник из {1} и {2} — понимает «эксель», «постгрес», «питон» и английские написания.","A catalogue of {1} and {2} — it understands “excel”, “postgres”, “питон” and English spellings alike."],
+ model_2:["Граф базовых навыков IMPLIES ({1}): PostgreSQL засчитывает SQL, React — JavaScript, Selenium — Testing.","An IMPLIES graph of base skills ({1}): PostgreSQL counts as SQL, React as JavaScript, Selenium as Testing."],
+ model_3:["Взвешенный скоринг: 75% за обязательные навыки позиции, 25% за желательные, +8% за совпадение направления.","Weighted scoring: 75% for the role’s required skills, 25% for nice-to-have ones, +8% for a matching track."],
+ model_4:["По каждому пробелу считается прирост — насколько вырастет процент, если закрыть именно этот навык.","Each gap gets its own gain — how much the match grows if you close that one skill."],
+ v2_h:["Следующие шаги после MVP","Next steps after the MVP"],
+ v2_1h:["LLM Semantic Skill Extraction","LLM Semantic Skill Extraction"],
+ v2_1p:["Вытаскивать требования из произвольного текста вакансии, а не из заполненного вручную списка навыков.","Pull requirements out of free-form vacancy text instead of a hand-filled skill list."],
+ v2_2h:["Live Job Links Tracker","Live Job Links Tracker"],
+ v2_2p:["Следить, открыта ли вакансия, и обновлять ссылки на источник автоматически.","Track whether a vacancy is still open and refresh source links automatically."],
+ v2_3h:["Job Authenticity Score","Job Authenticity Score"],
+ v2_3p:["Оценка достоверности и свежести объявления: возраст, источник, полнота требований.","A trust and freshness score for a posting: age, source, completeness of requirements."]
+};
+
+/* Переводы данных. Ключи слева — внутренние, они не меняются. */
+var EN_TRACK={
+ frontend:["Frontend development","Markup and interfaces","Frontend"],
+ backend:["Backend development","Servers, APIs, databases","Backend"],
+ analytics:["Data / Product analytics","Data, reports, metrics","Analytics"],
+ qa:["QA / Testing","Quality and test automation","QA"]
+};
+var EN_CAT={"Вёрстка":"Markup","Frontend":"Frontend","Backend":"Backend","Базы данных":"Databases","DevOps":"DevOps","QA":"QA","Аналитика":"Analytics","Дизайн":"Design","Менеджмент":"Management","Прочее":"Other"};
+var EN_LEVEL={"Стажировка":"Internship","Junior":"Junior"};
+var EN_SKILL={
+ "Адаптивная вёрстка":"Responsive layout","Микросервисы":"Microservices","Тест-кейсы":"Test cases","Баг-репорты":"Bug reports",
+ "Автотесты":"Test automation","Статистика":"Statistics","A/B-тесты":"A/B testing","Визуализация данных":"Data visualisation",
+ "Прототипирование":"Prototyping","UX-исследования":"UX research","Дизайн-системы":"Design systems","Бизнес-анализ":"Business analysis",
+ "Дорожная карта":"Roadmapping","1С":"1C","Английский язык":"English","Техническое письмо":"Technical writing","Презентации":"Presentations"
+};
+var EN_COMPANY={
+ "НУР Телеком":"NUR Telecom","Мобильный оператор О!":"O! Mobile operator","ЭПАМ Системз":"EPAM Systems",
+ "ОсОО Вектор Лоджик":"Vector Logic LLC","Beeline Кыргызстан":"Beeline Kyrgyzstan","ОсОО Инкод ТМ":"Incode TM LLC",
+ "ОсОО ДжиАр Сервис":"GR Service LLC","ООО Иксобит":"Ixobit LLC","ОАО Бакай Банк":"Bakai Bank","ОАО Оптима Банк":"Optima Bank",
+ "ОсОО МКК МБулак":"MBulak MCC LLC","Учебный кейс / демо-позиция":"Demo case / training position"
+};
+var EN_VAC={
+ 101:{role:"Intern / anti-fraud analyst",format:"On site · no experience",pay:"from 30,000 KGS",payNote:"Paid, with a move into the team as a fraud analyst.",src:"Open job posting",posted:"Checked 14.12.2026"},
+ 102:{role:"Junior Full-Stack Software Engineer",format:"Hybrid · no experience",pay:"USD 800–1,000",payNote:"Office and hub in Bishkek.",src:"Open job posting",posted:"Checked 14.12.2026"},
+ 201:{role:"Intern Labs 8.0 — Java Backend Developer",format:"Bishkek office · 6 months",pay:"Free programme · offer for the best",payNote:"Applications until 20 December, start 11 January. Selection: test task and interview.",src:"internlabs.o.kg",posted:"Announced 7 December 2026"},
+ 202:{role:"Backend Intern",format:"Duration agreed individually",pay:"Not stated",payNote:"Real platform components, mentoring by the founders.",src:"the-tech.media / entum.ai",posted:"Round-up of 11 December 2026"},
+ 203:{role:"AI Engineering Intern",format:"Duration agreed individually",pay:"Not stated",payNote:"Language models, document processing, quality evaluation.",src:"the-tech.media / entum.ai",posted:"Round-up of 11 December 2026"},
+ 204:{role:"Automated Testing in JavaScript Trainee",format:"No experience · remote possible",pay:"Not stated",payNote:"Trainee programme in test automation.",src:"hh.kg",posted:"Active as of 14.12.2026"},
+ 205:{role:"QA tester (intern)",format:"No experience · remote possible",pay:"Not stated",payNote:"Intensive training, apply without a CV.",src:"hh.kg",posted:"Posted 18 August 2026"},
+ 206:{role:"Analyst intern",format:"No experience",pay:"Not stated",payNote:"Analytics with no experience required.",src:"hh.kg",posted:"Active as of 14.12.2026"},
+ 215:{role:"1C developer intern",format:"On site · no experience",pay:"Not stated",payNote:"1C development and support.",src:"hh.kg",posted:"Active as of 14.12.2026"},
+ 207:{role:"HR data analyst (junior)",format:"On site",pay:"Not stated",payNote:"Pivot tables, formulas, reporting.",src:"hirehi.ru",posted:"Published 31 August 2026"},
+ 208:{role:"Backend Developer (C# / .NET)",format:"On site · no experience",pay:"$600–1,400",payNote:"No experience required, paid monthly.",src:"hh.kg",posted:"Active as of 14.12.2026"},
+ 209:{role:"Frontend / Web Developer (C# / PHP + JS)",format:"On site · no experience",pay:"$600–1,200",payNote:"No experience required, paid monthly.",src:"hh.kg",posted:"Active as of 14.12.2026"},
+ 210:{role:"Junior Node.js Developer",format:"On site · no experience",pay:"Not stated",payNote:"No experience required.",src:"hh.kg",posted:"Active as of 14.12.2026"},
+ 212:{role:"Junior C# developer (low-code / no-code)",format:"On site · no experience",pay:"Not stated",payNote:"No experience required.",src:"hh.kg",posted:"Active as of 14.12.2026"},
+ 213:{role:"Junior QA Engineer",format:"On site",pay:"from 60,000 KGS",payNote:"Paid twice a month.",src:"hh.kg",posted:"Active as of 14.12.2026"},
+ 216:{role:"Junior SQL specialist",format:"On site",pay:"from 40,000 KGS",payNote:"Reporting and database queries.",src:"hh.kg",posted:"Active as of 14.12.2026"},
+ 9:{role:"Landing page markup intern",format:"Remote",pay:"Unpaid / portfolio track",payNote:"Three landing pages in your portfolio in a month, reviewed with a mentor.",src:"Demo case",posted:"Demonstration position"},
+ 10:{role:"Junior Frontend developer (Vue)",format:"Hybrid",pay:"from 25,000 KGS (demo)",payNote:"Support and development of client websites.",src:"Demo case",posted:"Demonstration position"},
+ 13:{role:"QA intern (manual testing)",format:"Remote",pay:"Unpaid / portfolio track",payNote:"Test documentation for a web service, bug review with a mentor.",src:"Demo case",posted:"Demonstration position"}
+};
+var EN_LEARN={
+ "HTML":{p:"A coffee-shop landing page: header, menu, map, responsive down to 360px",r:"HTML Academy, doka.guide"},
+ "CSS":{p:"A Figma mockup rebuilt with Flexbox and Grid plus a dark theme",r:"doka.guide, Flexbox Froggy"},
+ "JavaScript":{p:"An expense tracker in som with data saved in the browser",r:"learn.javascript.ru"},
+ "React":{p:"A “What’s on in Bishkek” SPA: list, filters, routing",r:"react.dev"},
+ "TypeScript":{p:"Move your React project onto types",r:"TypeScript Handbook, doka.guide"},
+ "Git":{p:"Two projects on GitHub: branches, clear commits, a README",r:"githowto.com"},
+ "Python":{p:"A job-posting scraper that exports to CSV",r:"“Python Generation” on Stepik"},
+ "SQL":{p:"A 3-table database and 10 queries with JOIN and GROUP BY",r:"sql-ex.ru, SQL course on Stepik"},
+ "FastAPI":{p:"A REST API for your tracker: CRUD, Pydantic, Swagger",r:"FastAPI tutorial"},
+ "Docker":{p:"App and database in docker-compose, started with one command",r:"Docker Getting Started"},
+ "Figma":{p:"A 3-screen app mockup with auto-layout",r:"Figma Learn"},
+ "Testing":{p:"A checklist for a sign-up form and 5 bugs filed",r:"“Software testing basics” on Stepik"},
+ "Node.js":{p:"An Express backend: 5 endpoints and a database",r:"Node.js docs, Hexlet"},
+ "REST API":{p:"Connect your frontend to a public API",r:"doka.guide, Postman Learning Center"},
+ "Linux":{p:"A VM: permissions, a cron backup, deploy over ssh",r:"“Introduction to Linux” on Stepik"},
+ "Excel":{p:"A sales report: pivot tables, VLOOKUP, 3 charts",r:"Microsoft Learn"},
+ "Pandas":{p:"Analyse a job dataset: cleaning and grouping",r:"pandas docs, Stepik"},
+ "Power BI":{p:"A dashboard of 4 visuals with filters",r:"Microsoft Learn"},
+ "Postman":{p:"A collection of 10 requests with tests",r:"Postman Learning Center"},
+ "Selenium":{p:"5 login scenarios in Python and pytest",r:"Selenium docs"},
+ "Jira":{p:"A project, a board and 10 issues with acceptance criteria",r:"Atlassian University"},
+ "Redux":{p:"Move your React app state into Redux Toolkit",r:"Redux Toolkit tutorial"},
+ "Vue":{p:"A Vue 3 catalogue: filters, API request, routing",r:"vuejs.org"},
+ "Django":{p:"A request-tracking service: models, admin, authentication",r:"Django tutorial, Stepik"},
+ "Grafana":{p:"A 4-panel dashboard and a threshold alert",r:"Grafana docs"},
+ "n8n":{p:"A flow: webhook, filter, write to a sheet, notify",r:"n8n docs and templates"},
+ "Адаптивная вёрстка":{p:"One page at 3 breakpoints with no horizontal scroll",r:"doka.guide, HTML Academy"},
+ "Vite":{p:"Move your project to Vite and deploy the static build",r:"Vite docs"},
+ "Статистика":{p:"Mean, median and spread on your own dataset",r:"“Statistics basics” on Stepik"},
+ "Тест-кейсы":{p:"20 test cases for a payment form",r:"“Software testing basics” on Stepik"},
+ "Баг-репорты":{p:"10 bugs by template: steps, result, severity",r:"Atlassian guides"},
+ "pytest":{p:"Tests for your module: fixtures and parametrisation",r:"pytest docs"},
+ "CI/CD":{p:"GitHub Actions: linter and tests on every push",r:"GitHub Actions docs"},
+ "Java":{p:"A console request tracker: classes, collections, files",r:"“Java basics” on Stepik"},
+ "Spring":{p:"A Spring Boot REST service with JPA",r:"spring.io guides"},
+ "PostgreSQL":{p:"A 4-table schema, indexes, a query plan",r:"PostgreSQL docs, sql-ex.ru"},
+ "Machine Learning":{p:"A model on an open dataset and its evaluation",r:"“Intro to ML” on Stepik, scikit-learn"},
+ "Автотесты":{p:"5 regression scenarios running in CI",r:"Playwright docs"},
+ "1С":{p:"A configuration: catalogues, documents, a printed form",r:"1C Training Centre, its.1c.ru"},
+ "Визуализация данных":{p:"A dashboard: trend, structure, comparison, key metric",r:"Microsoft Learn, Grafana"},
+ "C#":{p:"A console app with classes and collections",r:"Microsoft Learn — C# track"},
+ ".NET":{p:"An ASP.NET Core Web API with EF Core",r:"Microsoft Learn — ASP.NET Core"},
+ "PHP":{p:"A site with a form and an admin panel: routes and a database",r:"PHP docs, Hexlet"},
+ "Swift":{p:"A SwiftUI list: navigation, storage, an API request",r:"Develop in Swift Tutorials"},
+ "BPMN":{p:"A request-handling process: roles, steps, gateways",r:"Camunda BPMN tutorial"}
+};
+
+/* Доступ к данным с учётом языка. Внутренние ключи не затрагиваются. */
+function isEn(){return LANG==="en"}
+function vacF(v,f){ if(!isEn())return v[f]; var e=EN_VAC[v.id]; return (e&&e[f])||v[f]; }
+function vacCo(v){ return isEn()?(EN_COMPANY[v.company]||v.company):v.company; }
+function vacCity(v){ return isEn()?"Bishkek":v.city; }
+function lvl(l){ return isEn()?(EN_LEVEL[l]||l):l; }
+function sk(name){ return isEn()?(EN_SKILL[name]||name):name; }
+function catL(c){ return isEn()?(EN_CAT[c]||c):c; }
+function lrn(skill,f){
+  var ru=LEARN[skill];
+  if(f==="h"){ var h=ru?ru.h:"8–10 ч"; return isEn()?h.replace(" ч"," h"):h; }
+  if(!ru)return f==="p"?_("fb_p"):_("fb_r");
+  if(!isEn())return ru[f];
+  var e=EN_LEARN[skill]; return (e&&e[f])||ru[f];
+}
+/* Углублённый план по ключевым навыкам: этапы + бесплатные ресурсы со ссылками.
+   Отдельный объект, чтобы не трогать LEARN и расчёты. */
+var DEEP={
+ "SQL":{st:["SELECT, WHERE, сортировка","JOIN и GROUP BY","Подзапросы и CTE","Мини-проект: витрина по своим данным"],
+   lk:[["SQLBolt","https://sqlbolt.com"],["Mode SQL Tutorial","https://mode.com/sql-tutorial/"],["sql-ex.ru","https://sql-ex.ru"]]},
+ "Python":{st:["Типы, условия, циклы","Функции, списки, словари","Файлы, модули, requests","Мини-проект: парсер вакансий в CSV"],
+   lk:[["Python Tutorial","https://docs.python.org/3/tutorial/"],["freeCodeCamp","https://www.freecodecamp.org/learn/"],["roadmap.sh/python","https://roadmap.sh/python"]]},
+ "Git":{st:["init, commit, log","Ветки и merge","Конфликты, rebase, origin","Мини-проект: два репозитория с README"],
+   lk:[["Learn Git Branching","https://learngitbranching.js.org"],["githowto.com","https://githowto.com"],["Pro Git (рус.)","https://git-scm.com/book/ru/v2"]]},
+ "REST API":{st:["HTTP: методы, коды, заголовки","fetch и обработка ошибок","Авторизация и пагинация","Мини-проект: фронтенд на публичном API"],
+   lk:[["MDN Fetch API","https://developer.mozilla.org/en-US/docs/Web/API/Fetch_API"],["Postman Learning Center","https://learning.postman.com"]]},
+ "React":{st:["JSX и компоненты","useState и useEffect","Списки, формы, роутинг","Мини-проект: SPA с фильтрами и API"],
+   lk:[["react.dev/learn","https://react.dev/learn"],["roadmap.sh/react","https://roadmap.sh/react"]]},
+ "JavaScript":{st:["Переменные, функции, массивы","DOM и события","Асинхронность: promise, async/await","Мини-проект: трекер расходов"],
+   lk:[["javascript.info","https://javascript.info"],["MDN JavaScript","https://developer.mozilla.org/en-US/docs/Web/JavaScript"],["freeCodeCamp","https://www.freecodecamp.org/learn/"]]},
+ "HTML":{st:["Семантические теги и структура","Формы и доступность","Картинки, таблицы, meta","Мини-проект: лендинг кофейни"],
+   lk:[["web.dev: Learn HTML","https://web.dev/learn/html"],["MDN HTML","https://developer.mozilla.org/en-US/docs/Web/HTML"]]},
+ "CSS":{st:["Селекторы и бокс-модель","Flexbox","Grid и медиазапросы","Мини-проект: макет из Figma в вёрстку"],
+   lk:[["web.dev: Learn CSS","https://web.dev/learn/css"],["Flexbox Froggy","https://flexboxfroggy.com"],["MDN CSS","https://developer.mozilla.org/en-US/docs/Web/CSS"]]},
+ "Figma":{st:["Фреймы, сетки, типографика","Компоненты и варианты","Auto-layout и адаптив","Мини-проект: макет приложения на 3 экрана"],
+   lk:[["Figma Learn Design","https://www.figma.com/resources/learn-design/"],["Figma Help Center","https://help.figma.com"]]},
+ "Testing":{st:["Виды тестирования и SDLC","Чек-листы и тест-дизайн","Баг-репорт и severity","Мини-проект: тест-документация на сервис"],
+   lk:[["roadmap.sh/qa","https://roadmap.sh/qa"],["Postman Learning Center","https://learning.postman.com"]]},
+ "Тест-кейсы":{st:["Структура тест-кейса","Техники тест-дизайна","Позитивные и негативные сценарии","Мини-проект: 20 кейсов на форму оплаты"],
+   lk:[["roadmap.sh/qa","https://roadmap.sh/qa"]]},
+ "Excel":{st:["Формулы и ссылки","ВПР и СУММЕСЛИМН","Сводные таблицы","Мини-проект: отчёт по продажам с графиками"],
+   lk:[["Microsoft Learn","https://learn.microsoft.com/training/"],["Kaggle Learn","https://www.kaggle.com/learn"]]},
+ "Pandas":{st:["DataFrame и чтение файлов","Фильтры и группировки","Объединение таблиц и даты","Мини-проект: разбор датасета вакансий"],
+   lk:[["Kaggle: Pandas","https://www.kaggle.com/learn/pandas"],["pandas User Guide","https://pandas.pydata.org/docs/user_guide/"]]}
+};
+var DEEP_EN={
+ "SQL":["SELECT, WHERE, sorting","JOIN and GROUP BY","Subqueries and CTEs","Mini project: a data mart of your own"],
+ "Python":["Types, conditions, loops","Functions, lists, dictionaries","Files, modules, requests","Mini project: a job scraper to CSV"],
+ "Git":["init, commit, log","Branches and merge","Conflicts, rebase, origin","Mini project: two repos with a README"],
+ "REST API":["HTTP: methods, codes, headers","fetch and error handling","Auth and pagination","Mini project: a frontend on a public API"],
+ "React":["JSX and components","useState and useEffect","Lists, forms, routing","Mini project: an SPA with filters and an API"],
+ "JavaScript":["Variables, functions, arrays","DOM and events","Async: promises, async/await","Mini project: an expense tracker"],
+ "HTML":["Semantic tags and structure","Forms and accessibility","Images, tables, meta","Mini project: a coffee-shop landing page"],
+ "CSS":["Selectors and the box model","Flexbox","Grid and media queries","Mini project: a Figma mockup turned into markup"],
+ "Figma":["Frames, grids, typography","Components and variants","Auto-layout and responsiveness","Mini project: a 3-screen app mockup"],
+ "Testing":["Testing types and the SDLC","Checklists and test design","Bug reports and severity","Mini project: test docs for a web service"],
+ "Тест-кейсы":["Test case structure","Test design techniques","Positive and negative paths","Mini project: 20 cases for a payment form"],
+ "Excel":["Formulas and references","VLOOKUP and SUMIFS","Pivot tables","Mini project: a sales report with charts"],
+ "Pandas":["DataFrames and reading files","Filtering and grouping","Joins and dates","Mini project: analysing a job dataset"]
+};
+function deepSt(skill){ var d=DEEP[skill]; if(!d)return null; return isEn()?(DEEP_EN[skill]||d.st):d.st; }
+function deepLk(skill){ var d=DEEP[skill]; return d?d.lk:null; }
+/* середина диапазона часов: "12–15 ч" -> 13.5 */
+function hoursOf(skill){
+  var h=(LEARN[skill]&&LEARN[skill].h)||"8–10 ч", m=h.match(/(\d+)\D+(\d+)/);
+  return m?(+m[1]+ +m[2])/2:8;
+}
+var state={track:"frontend",skills:["HTML","CSS","JavaScript"],custom:[],exp:"",selected:null,done:{},level:"all",hi:-1,sugg:[]};
+
+var $=function(s){return document.querySelector(s)};
+var esc=function(t){return String(t).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})};
+
+function extracted(){
+  var text=state.exp.toLowerCase();
+  if(!text.trim())return [];
+  var out=[],words=text.split(/[^a-zа-яё0-9.+#-]+/);
+  for(var i=0;i<words.length;i++){
+    var w=words[i].replace(/[.,]+$/,"");
+    if(!w)continue;
+    var hit=CAT_NAME[w]||ALIASES[w]||null;
+    if(hit&&out.indexOf(hit)<0)out.push(hit);
+  }
+  return out;
+}
+function expand(list){
+  var set=list.slice();
+  for(var i=0;i<list.length;i++){
+    var imp=IMPLIES[list[i]];
+    if(imp)for(var j=0;j<imp.length;j++)if(set.indexOf(imp[j])<0)set.push(imp[j]);
+  }
+  return set;
+}
+function allSkills(){
+  var set=state.skills.slice(),ex=extracted();
+  for(var i=0;i<ex.length;i++)if(set.indexOf(ex[i])<0)set.push(ex[i]);
+  return expand(set);
+}
+function has(list,s){
+  for(var i=0;i<list.length;i++)if(list[i].toLowerCase()===s.toLowerCase())return true;
+  return false;
+}
+function score(v,extra){
+  var mine=expand(allSkills().concat(extra||[]));
+  var r=0,n=0,i;
+  for(i=0;i<v.required.length;i++)if(has(mine,v.required[i]))r++;
+  for(i=0;i<v.nice.length;i++)if(has(mine,v.nice[i]))n++;
+  var reqRatio=v.required.length?r/v.required.length:1;
+  var niceRatio=v.nice.length?n/v.nice.length:1;
+  var raw=75*reqRatio+25*niceRatio;
+  var bonus=(raw>0&&v.tracks.indexOf(state.track)>-1)?8:0;
+  var full=(r===v.required.length&&n===v.nice.length);
+  return Math.min(full?100:99,Math.round(raw+bonus));
+}
+function gaps(v,extra){
+  var mine=expand(allSkills().concat(extra||[])),out=[],i;
+  for(i=0;i<v.required.length;i++)if(!has(mine,v.required[i]))out.push({skill:v.required[i],must:true});
+  for(i=0;i<v.nice.length;i++)if(!has(mine,v.nice[i]))out.push({skill:v.nice[i],must:false});
+  return out;
+}
+function haveFor(v,extra){
+  var mine=expand(allSkills().concat(extra||[])),out=[],i;
+  for(i=0;i<v.required.length;i++)if(has(mine,v.required[i]))out.push({skill:v.required[i],must:true});
+  for(i=0;i<v.nice.length;i++)if(has(mine,v.nice[i]))out.push({skill:v.nice[i],must:false});
+  return out;
+}
+function doneList(id){return state.done[id]||[]}
+function sorted(){
+  return VACANCIES.slice().sort(function(a,b){
+    var d=score(b,doneList(b.id))-score(a,doneList(a.id));
+    return d!==0?d:a.company.localeCompare(b.company,"ru");
+  });
+}
+
+/* ---------- Экран 1 ---------- */
+function trF(t,i){ return isEn()?EN_TRACK[t.id][i]:[t.name,t.desc,t.short][i]; }
+function renderTracks(){
+  $("#tracks").innerHTML=TRACKS.map(function(t){
+    return '<button type="button" class="track" data-track="'+t.id+'" aria-pressed="'+(state.track===t.id)+'"><strong>'+esc(trF(t,0))+'</strong><span>'+esc(trF(t,1))+'</span></button>';
+  }).join("");
+}
+function renderChips(){
+  var ex=extracted();
+  var known=DEFAULT_SKILLS.concat(state.custom);
+  var auto=ex.filter(function(s){return known.indexOf(s)<0});
+  var base=DEFAULT_SKILLS.map(function(s){
+    return '<button type="button" class="chip" data-skill="'+esc(s)+'" aria-pressed="'+(state.skills.indexOf(s)>-1)+'">'+esc(sk(s))+'</button>';
+  }).join("");
+  var mine=state.custom.map(function(s){
+    var on=state.skills.indexOf(s)>-1;
+    return '<span class="chip-group'+(on?" on":"")+'">'+
+      '<button type="button" class="chip" data-skill="'+esc(s)+'" aria-pressed="'+on+'">'+esc(sk(s))+'</button>'+
+      '<button type="button" class="chip-x" data-del="'+esc(s)+'" aria-label="'+esc(_("del_aria",sk(s)))+'" title="'+esc(_("del_title"))+'">&times;</button></span>';
+  }).join("");
+  var found=auto.map(function(s){
+    return '<span class="chip auto" title="'+esc(_("auto_title"))+'">'+esc(sk(s))+'</span>';
+  }).join("");
+  $("#chips").innerHTML=base+mine+found;
+  $("#found").textContent=ex.length?_("found")+ex.map(sk).join(", "):"";
+  var tr=TRACKS.filter(function(t){return t.id===state.track})[0];
+  $("#sumTrack").textContent=tr?trF(tr,2):"—";
+  $("#sumCount").textContent=allSkills().length;
+}
+
+/* ---------- Экран 2 ---------- */
+function visible(){
+  var all=sorted();
+  if(state.level==="all")return all;
+  return all.filter(function(v){return v.level===state.level});
+}
+function renderList(){
+  var items=visible();
+  if(!items.length){state.level="all";items=sorted()}
+  var best=items.slice().sort(function(x,y){return score(y,doneList(y.id))-score(x,doneList(x.id))})[0];
+  if(!state.selected||!items.some(function(v){return v.id===state.selected}))state.selected=best.id;
+  document.querySelectorAll("[data-level]").forEach(function(b2){
+    b2.setAttribute("aria-pressed",b2.getAttribute("data-level")===state.level?"true":"false");
+  });
+  $("#listNote").textContent=state.level==="all"
+    ? _("note_all",VACANCIES.length,VACANCIES.filter(function(v){return v.real}).length)
+    : _(state.level==="Junior"?"note_jun":"note_int",items.length,VACANCIES.length);
+
+  var card=function(v){
+    var sc=score(v,doneList(v.id)),live=!!v.real;
+    return '<button type="button" class="vac" data-vac="'+v.id+'" aria-pressed="'+(state.selected===v.id)+'">'+
+      '<span class="role">'+esc(vacF(v,"role"))+'<span class="lvl">'+esc(lvl(v.level))+'</span></span>'+
+      '<span class="pc">'+sc+'%</span>'+
+      '<span class="co">'+esc(vacCo(v))+' · '+esc(vacCity(v))+'</span>'+
+      '<span class="pay"><b>'+esc(vacF(v,"pay"))+'</b></span>'+
+      '<span class="bar"><i style="width:'+sc+'%"></i></span>'+
+      '<span class="src '+(live?"live":"demo")+'">'+esc(live?_("badge_real"):_("badge_demo"))+'</span>'+
+    '</button>';
+  };
+  var pins=items.filter(function(v){return v.pinned}).sort(function(x,y){return x.id-y.id});
+  var rest=items.filter(function(v){return !v.pinned});
+  $("#list").innerHTML=
+    (pins.length?'<p class="grp-h">'+esc(_("grp_pin"))+'<i></i></p>'+pins.map(card).join(""):"")+
+    (rest.length?'<p class="grp-h">'+esc(_("grp_rest"))+'<i></i></p>'+rest.map(card).join(""):"");
+}
+
+function gainBlock(v,extra,now,g){
+  if(!g.length)return "";
+  var rows=g.map(function(x){
+    return {skill:x.skill,must:x.must,gain:score(v,extra.concat([x.skill]))-now};
+  }).sort(function(a,b){return b.gain-a.gain||(b.must-a.must)});
+  var max=rows[0].gain||1;
+  return '<div class="gain">'+
+    '<h4><span class="dot" style="background:var(--gap)"></span>'+esc(_("gain_h"))+'</h4>'+
+    '<ul>'+rows.map(function(r){
+      return '<li><span class="gname">'+esc(sk(r.skill))+'<em>'+esc(r.must?_("must"):_("nice"))+'</em></span>'+
+        '<span class="gplus">+'+r.gain+'%</span>'+
+        '<span class="gbar"><i style="width:'+Math.max(6,Math.round(r.gain/max*100))+'%"></i></span></li>';
+    }).join("")+'</ul></div>';
+}
+function renderDetail(){
+  var v=VACANCIES.filter(function(x){return x.id===state.selected})[0];
+  if(!v){$("#detail").innerHTML="";return}
+  var extra=doneList(v.id);
+  var sc=score(v,extra),g=gaps(v,extra),hv=haveFor(v,extra);
+  var after=score(v,extra.concat(g.map(function(x){return x.skill})));
+  var tagList=function(arr,cls,empty){
+    return arr.map(function(x){
+      return '<span class="tag '+cls+'">'+esc(sk(x.skill))+'</span>';
+    }).join("")||'<p class="empty-note">'+esc(empty)+'</p>';
+  };
+  $("#detail").innerHTML=
+    '<h2>'+esc(vacF(v,"role"))+'</h2>'+
+    '<p class="co2">'+esc(vacCo(v))+' · '+esc(vacCity(v))+' · '+esc(vacF(v,"format"))+'</p>'+
+    '<p class="meta-row"><span class="src '+(v.real?"live":"demo")+'">'+esc(v.real?_("badge_real"):_("badge_demo"))+'</span><span class="lvl" style="margin:0">'+esc(lvl(v.level))+'</span></p>'+
+    '<div class="score-big"><strong>'+sc+'%</strong><em>'+esc(_("match"))+'</em></div>'+
+    '<div class="bar"><i style="width:'+sc+'%"></i></div>'+
+    '<div class="after">'+esc(g.length?_("after",after):_("after_full"))+'</div>'+
+    '<div class="terms">'+
+      '<span class="t-pay">'+esc(vacF(v,"pay"))+'</span>'+
+      '<span class="t-note">'+esc(vacF(v,"payNote"))+'</span>'+
+      '<span class="t-src">'+
+        (v.real?'<span class="vmark">✓ '+esc(_("verified"))+'</span>':'')+
+        '<span>'+esc(_("src_label"))+': <b>'+esc(vacF(v,"src"))+'</b> · '+esc(vacF(v,"posted"))+'</span>'+
+        (v.url?'<a class="srcbtn" href="'+esc(v.url)+'" target="_blank" rel="noopener">'+esc(_("open_vac"))+' ↗</a>':
+         v.srcUrl?'<a class="srcbtn" href="'+esc(v.srcUrl)+'" target="_blank" rel="noopener">'+esc(_("open_src",vacF(v,"src")))+' ↗</a>':'')+
+      '</span></div>'+
+    '<div class="groups">'+
+      '<div class="grp"><h4><span class="dot" style="background:var(--accent)"></span>'+esc(_("grp_have"))+' · '+hv.length+'</h4>'+tagList(hv,"have",_("empty_have"))+'</div>'+
+      '<div class="grp"><h4><span class="dot" style="background:var(--gap)"></span>'+esc(_("grp_miss"))+' · '+g.length+'</h4>'+tagList(g,"miss",_("empty_miss"))+'</div>'+
+    '</div>'+
+    gainBlock(v,extra,sc,g)+
+    '<div class="btn-row" style="margin-top:22px">'+
+      '<button class="btn btn-main" type="button" id="go3">'+esc(_("btn_plan"))+'</button>'+
+      '<button class="btn btn-ghost" type="button" data-go="1">'+esc(_("btn_profile"))+'</button>'+
+    '</div>';
+}
+
+/* ---------- Экран 3 ---------- */
+function renderPlan(){
+  var v=VACANCIES.filter(function(x){return x.id===state.selected})[0];
+  if(!v){$("#panel").innerHTML="";$("#plan").innerHTML="";return}
+  var extra=doneList(v.id);
+  var base=gaps(v,[]);
+  var total=base.length;
+  var doneCount=base.filter(function(x){return extra.indexOf(x.skill)>-1}).length;
+  var sc=score(v,extra);
+  var after=score(v,base.map(function(x){return x.skill}));
+
+  $("#panel").innerHTML='<div class="pad">'+
+    '<p class="who">'+esc(vacCo(v))+' · '+esc(vacCity(v))+'</p>'+
+    '<p class="role2">'+esc(vacF(v,"role"))+'</p>'+
+    '<div class="ring"><strong>'+sc+'%</strong><span>'+esc(_("match"))+'</span></div>'+
+    '<div class="bar"><i style="width:'+sc+'%"></i></div>'+
+    (total?'<div class="done-line"><span>'+esc(_("steps_line"))+'</span><b>'+doneCount+' '+esc(_("of"))+' '+total+'</b></div>'+
+    '<div class="bar"><i style="width:'+Math.round(total?doneCount/total*100:100)+'%"></i></div>'+
+    '<p class="hint" style="margin:14px 0 0">'+esc(_("panel_after",after))+'</p>'+
+    '<div class="plan-sum">'+esc(_("plan_sum",total,Math.round(base.reduce(function(a,x){return a+hoursOf(x.skill)},0))))+'</div>':
+    '<p class="hint" style="margin:16px 0 0">'+esc(_("all_closed"))+'</p>')+
+    '<div class="btn-row" style="margin-top:18px"><button class="btn btn-ghost" type="button" data-go="2">'+esc(_("btn_back"))+'</button></div>'+
+  '</div>';
+
+  if(!total){
+    $("#plan").innerHTML='<div class="task congrats"><div class="task-top"><h4>'+esc(_("congrats_h"))+'</h4><span class="pill nice">'+esc(_("congrats_pill"))+'</span></div>'+
+      '<p style="margin:0;font-size:14.5px;color:var(--muted)">'+esc(_("congrats_p"))+'</p>'+
+      '<ul class="checklist">'+
+        '<li>'+esc(_("chk1"))+'</li>'+
+        '<li>'+esc(_("chk2"))+'</li>'+
+        '<li>'+esc(_("chk3"))+'</li>'+
+        '<li>'+esc(_("chk4",sk(v.required[0]),sk(v.required[1]||v.required[0])))+'</li>'+
+        '<li>'+esc(_("chk5",vacCo(v)))+'</li>'+
+      '</ul></div>';
+    return;
+  }
+
+  $("#plan").innerHTML=base.map(function(x,i){
+    var isDone=extra.indexOf(x.skill)>-1;
+    return '<div class="week">'+
+      '<p class="week-h"><span>'+esc(_("week",i+1))+'</span><i></i></p>'+
+      '<div class="task'+(isDone?" done":"")+'">'+
+        '<div class="task-top"><h4>'+esc(sk(x.skill))+'</h4>'+
+          '<span class="pill'+(x.must?"":" nice")+'">'+esc(x.must?_("must"):_("nice"))+'</span>'+
+          '<span class="pill nice">'+esc(lrn(x.skill,"h"))+'</span></div>'+
+        '<p class="t-do">'+esc(lrn(x.skill,"p"))+'</p>'+
+        (function(){
+          var st=deepSt(x.skill),lk=deepLk(x.skill);
+          if(!st)return '<p class="t-learn">'+esc(lrn(x.skill,"r"))+'</p>';
+          return '<div class="stages"><span class="st-h">'+esc(_("stages_h"))+'</span><ol>'+
+              st.map(function(z){return '<li>'+esc(z)+'</li>'}).join("")+'</ol></div>'+
+            '<div><span class="st-h">'+esc(_("res_h"))+'</span><div class="res-row">'+
+              lk.map(function(l){return '<a class="reslink" href="'+esc(l[1])+'" target="_blank" rel="noopener">'+esc(l[0])+' ↗</a>'}).join("")+
+            '</div></div>';
+        })()+
+        '<div class="act"><button type="button" class="mark-btn'+(isDone?" on":"")+'" data-mark="'+esc(x.skill)+'">'+esc(isDone?_("marked"):_("mark"))+'</button>'+
+        (isDone?'<span class="gained">+'+esc(sk(x.skill))+'</span>':'')+'</div>'+
+      '</div></div>';
+  }).join("");
+}
+
+/* ---------- Навигация ---------- */
+function go(n){
+  [1,2,3].forEach(function(i){
+    $("#s"+i).classList.toggle("is-on",i===n);
+    document.querySelector('.step[data-go="'+i+'"]').setAttribute("aria-current",i===n?"true":"false");
+  });
+  if(n===2){renderList();renderDetail()}
+  if(n===3)renderPlan();
+  window.scrollTo({top:0,behavior:"smooth"});
+}
+
+/* ---------- Автодополнение навыков ---------- */
+var EN_REV={};for(var _es in EN_SKILL)EN_REV[EN_SKILL[_es].toLowerCase()]=_es;
+function resolve(raw){
+  var q=String(raw||"").trim().toLowerCase();
+  if(!q)return null;
+  if(CAT_NAME[q])return CAT_NAME[q];
+  if(EN_REV[q])return EN_REV[q];
+  if(ALIASES[q])return ALIASES[q];
+  var c=state.custom.filter(function(x){return x.toLowerCase()===q})[0];
+  return c||null;
+}
+function suggest(raw){
+  var q=String(raw||"").trim().toLowerCase();
+  if(!q)return [];
+  var starts=[],inside=[],seen={},push=function(arr,name,via){
+    if(seen[name])return;seen[name]=1;
+    var c=CAT_OF[name.toLowerCase()];
+    arr.push({name:name,label:sk(name),cat:c?catL(c):_("own_skill"),via:via});
+  };
+  CATALOG.forEach(function(it){
+    var low=it[0].toLowerCase(),at=low.indexOf(q);
+    if(at<0){var en=sk(it[0]).toLowerCase();at=en.indexOf(q)}
+    if(at===0)push(starts,it[0],"");
+    else if(at>0)push(inside,it[0],"");
+  });
+  for(var k in ALIASES){
+    if(k.indexOf(q)===0)push(starts,ALIASES[k],k);
+    else if(k.indexOf(q)>0)push(inside,ALIASES[k],k);
+  }
+  return starts.concat(inside).slice(0,8);
+}
+function renderSugg(){
+  var box=$("#sugg");
+  if(!state.sugg.length){box.hidden=true;box.innerHTML="";$("#newSkill").setAttribute("aria-expanded","false");return}
+  var q=$("#newSkill").value.trim().toLowerCase();
+  box.innerHTML=state.sugg.map(function(it,i){
+    var shown=it.label||it.name,low=shown.toLowerCase(),at=low.indexOf(q),label=esc(shown);
+    if(at>-1&&q)label=esc(shown.slice(0,at))+"<mark>"+esc(shown.slice(at,at+q.length))+"</mark>"+esc(shown.slice(at+q.length));
+    return '<li role="option" aria-selected="'+(i===state.hi)+'" class="'+(i===state.hi?"hi":"")+'" data-pick="'+esc(it.name)+'">'+
+      '<b>'+label+'</b><em>'+esc(it.via?_("syn",it.via):it.cat)+'</em></li>';
+  }).join("");
+  box.hidden=false;
+  $("#newSkill").setAttribute("aria-expanded","true");
+}
+function closeSugg(){state.sugg=[];state.hi=-1;renderSugg()}
+function showErr(on){$("#skillErr").hidden=!on}
+function addSkillByName(raw){
+  var name=resolve(raw);
+  if(!name){showErr(true);return false}
+  showErr(false);
+  if(DEFAULT_SKILLS.indexOf(name)<0&&state.custom.indexOf(name)<0)state.custom.push(name);
+  if(state.skills.indexOf(name)<0)state.skills.push(name);
+  $("#newSkill").value="";
+  closeSugg();renderChips();
+  return true;
+}
+
+/* ---------- Переключение языка ---------- */
+function applyStatic(){
+  document.documentElement.lang=LANG;
+  document.title=_("title");
+  document.querySelectorAll("[data-i18n]").forEach(function(el){el.textContent=_(el.getAttribute("data-i18n"))});
+  document.querySelectorAll("[data-i18n-ph]").forEach(function(el){el.placeholder=_(el.getAttribute("data-i18n-ph"))});
+  document.querySelectorAll("[data-i18n-aria]").forEach(function(el){el.setAttribute("aria-label",_(el.getAttribute("data-i18n-aria")))});
+  document.querySelectorAll("[data-lang]").forEach(function(b){b.setAttribute("aria-pressed",b.getAttribute("data-lang")===LANG?"true":"false")});
+  $("#footNote").textContent=_("foot_note",_("checked"));
+  renderModel();renderV2();
+}
+/* Прозрачность алгоритма: цифры берутся из самих структур данных */
+function renderModel(){
+  var el=$("#model"),was=el.open;
+  el.innerHTML='<summary>'+esc(_("model_h"))+'</summary>'+
+    '<div class="mbody"><p>'+esc(_("model_lead"))+'</p><ul>'+
+      '<li>'+esc(_("model_1",num(CATALOG.length,"компетенция","компетенции","компетенций","competencies"),num(Object.keys(ALIASES).length,"синоним","синонима","синонимов","synonyms")))+'</li>'+
+      '<li>'+esc(_("model_2",num(Object.keys(IMPLIES).length,"связь","связи","связей","links")))+'</li>'+
+      '<li>'+esc(_("model_3"))+'</li>'+
+      '<li>'+esc(_("model_4"))+'</li>'+
+    '</ul></div>';
+  el.open=was;
+}
+function renderV2(){
+  $("#v2").innerHTML='<h3>'+esc(_("v2_h"))+'</h3><div class="v2-row">'+
+    [1,2,3].map(function(i){
+      return '<div class="v2-card"><span class="v2-num">V2 · '+i+'</span>'+
+        '<h4>'+esc(_("v2_"+i+"h"))+'</h4><p>'+esc(_("v2_"+i+"p"))+'</p></div>';
+    }).join("")+'</div>';
+}
+function setLang(l){
+  if(l===LANG||(l!=="ru"&&l!=="en"))return;
+  /* текст демо-профиля переводим, текст пользователя не трогаем */
+  var wasDemo=state.exp.trim()===STR.demo_exp[LANG==="en"?1:0].trim();
+  LANG=l;
+  if(wasDemo){state.exp=_("demo_exp");$("#exp").value=state.exp}
+  applyStatic();
+  renderTracks();renderChips();renderList();renderDetail();renderPlan();
+  closeSugg();
+}
+
+document.addEventListener("click",function(e){
+  var t=e.target.closest("[data-go],[data-track],[data-del],[data-skill],[data-vac],[data-mark],[data-level],[data-pick],[data-clear],[data-lang],#go2,#go3,#demo,#addSkill");
+  if(!t){if(!e.target.closest(".addwrap"))closeSugg();return}
+  if(t.hasAttribute("data-lang")){setLang(t.getAttribute("data-lang"));return}
+  if(t.hasAttribute("data-go")){go(+t.getAttribute("data-go"));return}
+  if(t.id==="go2"){renderList();renderDetail();go(2);return}
+  if(t.id==="go3"){renderPlan();go(3);return}
+  if(t.hasAttribute("data-track")){state.track=t.getAttribute("data-track");renderTracks();renderChips();return}
+  if(t.hasAttribute("data-del")){
+    var d=t.getAttribute("data-del"),ci=state.custom.indexOf(d),si=state.skills.indexOf(d);
+    if(ci>-1)state.custom.splice(ci,1);
+    if(si>-1)state.skills.splice(si,1);
+    renderChips();return;
+  }
+  if(t.hasAttribute("data-skill")){
+    var skv=t.getAttribute("data-skill"),i=state.skills.indexOf(skv);
+    if(i>-1)state.skills.splice(i,1);else state.skills.push(skv);
+    renderChips();return;
+  }
+  if(t.hasAttribute("data-clear")){
+    state.skills=[];state.exp="";$("#exp").value="";showErr(false);closeSugg();renderChips();return;
+  }
+  if(t.hasAttribute("data-pick")){addSkillByName(t.getAttribute("data-pick"));$("#newSkill").focus();return}
+  if(t.hasAttribute("data-level")){state.level=t.getAttribute("data-level");renderList();renderDetail();return}
+  if(t.hasAttribute("data-vac")){state.selected=+t.getAttribute("data-vac");renderList();renderDetail();return}
+  if(t.hasAttribute("data-mark")){
+    var m=t.getAttribute("data-mark"),id=state.selected;
+    state.done[id]=state.done[id]||[];
+    var j=state.done[id].indexOf(m);
+    if(j>-1)state.done[id].splice(j,1);else state.done[id].push(m);
+    renderPlan();return;
+  }
+  if(t.id==="addSkill"){addSkillByName($("#newSkill").value);return}
+  if(t.id==="demo"){
+    state.track="frontend";
+    state.skills=["HTML","CSS","JavaScript","Git"];
+    state.custom=[];
+    state.exp=_("demo_exp");
+    $("#exp").value=state.exp;
+    state.done={};state.selected=null;state.level="all";
+    showErr(false);closeSugg();
+    renderTracks();renderChips();
+    return;
+  }
+});
+
+var inp=$("#newSkill");
+inp.addEventListener("input",function(){
+  showErr(false);
+  state.sugg=suggest(inp.value);
+  state.hi=state.sugg.length?0:-1;
+  renderSugg();
+});
+inp.addEventListener("keydown",function(e){
+  if(e.key==="ArrowDown"||e.key==="ArrowUp"){
+    if(!state.sugg.length)return;
+    e.preventDefault();
+    state.hi=(state.hi+(e.key==="ArrowDown"?1:state.sugg.length-1))%state.sugg.length;
+    renderSugg();
+    var li=$("#sugg").children[state.hi];if(li)li.scrollIntoView({block:"nearest"});
+    return;
+  }
+  if(e.key==="Escape"){closeSugg();return}
+  if(e.key==="Enter"){
+    e.preventDefault();
+    if(state.hi>-1&&state.sugg[state.hi])addSkillByName(state.sugg[state.hi].name);
+    else addSkillByName(inp.value);
+  }
+});
+inp.addEventListener("blur",function(){setTimeout(closeSugg,140)});
+$("#exp").addEventListener("input",function(e){state.exp=e.target.value;renderChips()});
+
+$("#sumVac").textContent=VACANCIES.length;
+applyStatic();
+renderTracks();renderChips();renderList();renderDetail();
+})();
+</script>
+</body>
+</html>
