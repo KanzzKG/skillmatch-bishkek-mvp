@@ -1,1 +1,0 @@
-# skillmatch-bishkek-mvp
