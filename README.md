@@ -4,7 +4,7 @@ Web prototype helping students in Bishkek see which IT internships and junior ro
 
 Everything runs in a single offline HTML file. No backend, no API keys, no build step.
 
-**Live demo:** `https://<your-username>.github.io/<your-repo>/`
+**Live demo:** [https://kanzzkg.github.io/skillmatch-bishkek-mvp/](https://kanzzkg.github.io/skillmatch-bishkek-mvp/)
 
 ---
 
