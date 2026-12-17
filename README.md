@@ -116,3 +116,4 @@ python3 -m http.server 8000
 ## Data Transparency
 
 Real vacancies were collected by hand from open sources on **December 14, 2026** and are labelled with their source and verification date in the interface. Job postings expire: links lead to the source site, and a position may already be closed by the time you open it. Positions marked **Demo case** are training examples and are not real job offers.
+link for figma https://www.figma.com/design/MGkLSuJiU2pENnoFRXl959/CareerMatch-%E2%80%94-Hackathon-Demo?t=3fSAcsKReiwbRTcP-1
